@@ -1,0 +1,314 @@
+//! The walls and gates of S1 (ADR-081, H, J, K): each wall is the outline of the land wards of
+//! its ring and the rings of the walls inside it; the outline closes over a river as wide as the
+//! widest river, so a wall crosses a river that runs through its area (Jeffrey in slice c). The
+//! water side is left out when its `along_water` is open, and a gate stands wherever a road
+//! crosses a wall.
+
+use serde::Serialize;
+
+use super::{Cover, Ward};
+use crate::geometry::{self, Area, Point, Polygon, Polyline};
+use crate::identifier::{Identifier, IdentifierKind};
+use crate::site::SiteOutput;
+use citymap_specification::specification::{
+    AlongWater, Gate, GateKind, Road, RoadEnd, Specification, Wall, WallKind,
+};
+
+/// One wall: the outline of the land wards of its area.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct WallLayout {
+    /// Derived from the wall's identifier in the specification.
+    pub identifier: Identifier,
+    /// The wall's identifier in the specification.
+    pub name: String,
+    /// What the wall is built of, copied from the specification.
+    pub kind: WallKind,
+    /// The stretches that stand: closed rings, or open pieces where the water side is left out.
+    /// Where two walls' areas touch, both hold the shared stretch; the renderer draws it once in
+    /// the stronger style (ADR-063).
+    pub lines: Vec<Polyline>,
+}
+
+/// One gate: a place where a road crosses a wall.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct GateLayout {
+    /// Derived from `name`.
+    pub identifier: Identifier,
+    /// A listed gate's identifier, or `<road>.<wall>`, with `.<n>` counted from 1 along the
+    /// road from its first end when the road crosses the wall more than once (ADR-081, J1).
+    pub name: String,
+    /// The wall the gate is in.
+    pub wall: Identifier,
+    /// The road that passes through.
+    pub road: Identifier,
+    /// Where the road crosses the wall's line.
+    pub position: Point,
+}
+
+/// A listed road gate that the walls and roads give no place to: a generation failure, exit
+/// code 3 (ADR-064).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum GateFailure {
+    /// The road never crosses the wall.
+    NoCrossing {
+        /// The listed gate.
+        gate: String,
+        /// Its road.
+        road: String,
+        /// Its wall.
+        wall: String,
+    },
+    /// The road crosses the wall more than once and the gate names no `end` to pick one.
+    SeveralCrossings {
+        /// The listed gate.
+        gate: String,
+        /// Its road.
+        road: String,
+        /// Its wall.
+        wall: String,
+        /// How often the road crosses the wall.
+        count: usize,
+    },
+}
+
+/// The walls, gates and gate failures of the town.
+pub(super) struct Defences {
+    pub(super) walls: Vec<WallLayout>,
+    pub(super) gates: Vec<GateLayout>,
+    pub(super) failures: Vec<GateFailure>,
+}
+
+/// Lays out every wall from `wall_rings`, the town wards each wall's own ring took, then a gate
+/// wherever a road crosses a wall.
+pub(super) fn lay_out(
+    specification: &Specification,
+    site: &SiteOutput,
+    wards: &[Ward],
+    wall_rings: &[(String, Vec<usize>)],
+) -> Defences {
+    let water: Vec<&Polygon> = wards
+        .iter()
+        .filter(|ward| ward.cover != Cover::Land)
+        .map(|ward| &ward.shape)
+        .collect();
+    let water = Area::from_polygons(&water);
+    let widest_river = site
+        .rivers
+        .iter()
+        .map(|river| river.width_metres.get())
+        .fold(0.0, f64::max);
+    let walls: Vec<WallLayout> = specification
+        .defences
+        .walls
+        .iter()
+        .map(|wall| {
+            let shapes: Vec<&Polygon> = area_wards(specification, wall, wall_rings)
+                .into_iter()
+                .map(|ward| &wards[ward].shape)
+                .collect();
+            let rings = geometry::outline(&shapes, widest_river);
+            let lines = match wall.along_water {
+                AlongWater::Wall => rings,
+                AlongWater::Open => water.parts_outside(&rings),
+            };
+            WallLayout {
+                identifier: wall_identifier(&wall.identifier),
+                name: wall.identifier.clone(),
+                kind: wall.kind,
+                lines,
+            }
+        })
+        .collect();
+    let mut gates = Vec::new();
+    let mut failures = Vec::new();
+    for layout in &walls {
+        for (road, course) in specification.roads.iter().zip(&site.roads) {
+            let crossings = geometry::crossings_with(&course.course, &layout.lines);
+            let names = gate_names(
+                &specification.defences.gates,
+                road,
+                &layout.name,
+                crossings.len(),
+                &mut failures,
+            );
+            for (position, name) in crossings.into_iter().zip(names) {
+                gates.push(GateLayout {
+                    identifier: Identifier::new(IdentifierKind::Gate, &[], &[&name]),
+                    name,
+                    wall: layout.identifier,
+                    road: course.identifier,
+                    position,
+                });
+            }
+        }
+    }
+    Defences {
+        walls,
+        gates,
+        failures,
+    }
+}
+
+fn wall_identifier(name: &str) -> Identifier {
+    Identifier::new(IdentifierKind::Wall, &[], &[name])
+}
+
+/// The wards of `wall`'s own ring and of the rings of every wall inside it.
+fn area_wards(
+    specification: &Specification,
+    wall: &Wall,
+    wall_rings: &[(String, Vec<usize>)],
+) -> Vec<usize> {
+    let walls = &specification.defences.walls;
+    let mut inside = vec![wall.identifier.clone()];
+    let mut next = 0;
+    while let Some(current) = inside.get(next).cloned() {
+        next += 1;
+        let enclosed = walls
+            .iter()
+            .filter(|candidate| candidate.identifier == current)
+            .flat_map(|candidate| candidate.encloses.iter())
+            .filter(|name| walls.iter().any(|other| &other.identifier == *name));
+        for name in enclosed {
+            if !inside.contains(name) {
+                inside.push(name.clone());
+            }
+        }
+    }
+    wall_rings
+        .iter()
+        .filter(|(name, _)| inside.contains(name))
+        .flat_map(|(_, wards)| wards.iter().copied())
+        .collect()
+}
+
+/// The name of each of the `count` places where `road` crosses `wall`, in order along the road:
+/// the listed road gate that picks it, else `<road>.<wall>` with `.<n>` when there are several.
+/// A listed gate the crossings cannot place goes to `failures`.
+fn gate_names(
+    gates: &[Gate],
+    road: &Road,
+    wall: &str,
+    count: usize,
+    failures: &mut Vec<GateFailure>,
+) -> Vec<String> {
+    let mut names: Vec<String> = (1..=count)
+        .map(|number| {
+            if count == 1 {
+                format!("{}.{wall}", road.identifier)
+            } else {
+                format!("{}.{wall}.{number}", road.identifier)
+            }
+        })
+        .collect();
+    for gate in gates.iter().filter(|gate| gate.wall == wall) {
+        let GateKind::RoadGate {
+            road: gate_road,
+            end,
+        } = &gate.kind
+        else {
+            continue;
+        };
+        if *gate_road != road.identifier {
+            continue;
+        }
+        let chosen = match (end, count) {
+            (_, 0) => {
+                failures.push(GateFailure::NoCrossing {
+                    gate: gate.identifier.clone(),
+                    road: road.identifier.clone(),
+                    wall: wall.to_string(),
+                });
+                continue;
+            }
+            (Some(end), _) => nearest_to(end, road, count),
+            (None, 1) => 0,
+            (None, _) => {
+                failures.push(GateFailure::SeveralCrossings {
+                    gate: gate.identifier.clone(),
+                    road: road.identifier.clone(),
+                    wall: wall.to_string(),
+                    count,
+                });
+                continue;
+            }
+        };
+        names[chosen].clone_from(&gate.identifier);
+    }
+    names
+}
+
+/// Of `count` crossings in order along `road`, the one closest to `end`: the first for the
+/// road's first end, else the last.
+fn nearest_to(end: &RoadEnd, road: &Road, count: usize) -> usize {
+    if *end == road.ends[0] { 0 } else { count - 1 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use citymap_specification::specification::{CompassRegion, Importance, RiverCrossingKind};
+
+    fn high_road() -> Road {
+        Road {
+            identifier: "high_road".to_string(),
+            ends: [
+                RoadEnd::Region(CompassRegion::West),
+                RoadEnd::Region(CompassRegion::East),
+            ],
+            importance: Importance::Major,
+            river_crossing: RiverCrossingKind::Bridge,
+        }
+    }
+
+    fn road_gate(identifier: &str, end: Option<RoadEnd>) -> Gate {
+        Gate {
+            kind: GateKind::RoadGate {
+                road: "high_road".to_string(),
+                end,
+            },
+            identifier: identifier.to_string(),
+            wall: "town_wall".to_string(),
+        }
+    }
+
+    #[test]
+    fn a_listed_gate_on_a_wall_its_road_never_crosses_fails() {
+        let mut failures = Vec::new();
+        let names = gate_names(
+            &[road_gate("lost_gate", None)],
+            &high_road(),
+            "town_wall",
+            0,
+            &mut failures,
+        );
+        assert_eq!(names, Vec::<String>::new());
+        assert_eq!(
+            failures,
+            vec![GateFailure::NoCrossing {
+                gate: "lost_gate".to_string(),
+                road: "high_road".to_string(),
+                wall: "town_wall".to_string(),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_road_crossing_once_names_its_gate_after_road_and_wall() {
+        let mut failures = Vec::new();
+        let names = gate_names(&[], &high_road(), "town_wall", 1, &mut failures);
+        assert_eq!(names, ["high_road.town_wall"]);
+        assert_eq!(failures, Vec::new());
+    }
+
+    #[test]
+    fn a_listed_gate_on_another_wall_or_road_names_nothing_here() {
+        let mut other_wall = road_gate("other_gate", None);
+        other_wall.wall = "keep_wall".to_string();
+        let mut failures = Vec::new();
+        let names = gate_names(&[other_wall], &high_road(), "town_wall", 1, &mut failures);
+        assert_eq!(names, ["high_road.town_wall"]);
+        assert_eq!(failures, Vec::new());
+    }
+}

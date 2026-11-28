@@ -15,7 +15,8 @@ const PICTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../output/golden
 /// A bay, a river into it and a river across the site, a cliff, a pin near a cell corner, two
 /// pins in one cell, a pin in the sea and a pin on a river; five districts behind nested walls
 /// with a hard rule, rules pointing at a district, a pinned and an unpinned landmark, high
-/// ground and compass slices (ADR-081).
+/// ground and compass slices; a river through the walls, a harbour wall open to the water with
+/// a separate ring, a listed gate with an end and a postern (ADR-081).
 const WARDHOLM: &str = "\
 schema: 1
 identity:
@@ -71,7 +72,10 @@ districts:
 defences:
   walls:
     - { identifier: town_wall, kind: stone, encloses: [old_town, high_terrace, chapel_close, harbour_wall] }
-    - { identifier: harbour_wall, kind: palisade, encloses: [quay] }
+    - { identifier: harbour_wall, kind: palisade, encloses: [quay], along_water: open, separate_ring: true }
+  gates:
+    - { kind: road_gate, identifier: west_gate, wall: town_wall, road: high_road, end: west }
+    - { kind: postern, identifier: quay_postern, wall: harbour_wall, bearing_degrees: south }
 landmarks:
   - identifier: corner_tower
     name: Corner Tower

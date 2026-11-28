@@ -2728,6 +2728,23 @@ Districts drift from their share, shown as area against share. Rejected by Jeffr
 growth when boxed in (Watabou's districts vary in size this way), falling back to the nearest
 free ward, and leaving it for the deepen list. Redistricting's recombination (GerryChain's
 ReCom), which keeps districts whole and balances sizes, is the reference for exact shares.
+Slice c, #317 (Claude, building H3, J1, K1): each wall is the outer ring of the land wards of
+its own ring and the rings of the walls it encloses, holes counted as inside; the land grows by
+half the widest river plus 1 cm, joins and shrinks back (a morphological closing), so the wall
+crosses a river that runs through its area. `along_water: open` leaves out every stretch within
+2 cm of a sea or river ward, the river crossings included. A gate stands at every crossing of a
+road course and a wall line; a listed road gate takes the crossing nearest its `end`, or the
+only one; it fails with exit code 3 when the road never crosses the wall, or crosses it more
+than once without `end` (ADR-064). Unlisted gates are `<road>.<wall>`, with `.<n>` from 1 along
+the road when there are several. `separate_ring`, posterns, water gates and the citadel print a
+warning. The renderer draws razed walls, then palisades, then stone walls, so the stronger kind
+covers a shared stretch, and a gate as a ring filled with the land colour.
+Rivers through walls (Jeffrey, slice c): option 1, a wall crosses a river that runs through its
+area, as at York (Lendal and Barker towers with a chain), Florence (the Arno) and Philip II's
+Paris (the Seine). Rejected by Jeffrey: 2 a wall along each bank (Frankfurt's Main front, later
+a choice per wall), 3 crossing or bank walls by river width. Rejected by Claude while building:
+adding the whole river wards between two banks, because a river ward runs to the next cell
+border and drew the wall up the river to the map edge.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 

@@ -85,7 +85,7 @@ pub(super) fn lay_out(
     specification: &Specification,
     site: &SiteOutput,
     wards: &mut [Ward],
-) -> Vec<DistrictLayout> {
+) -> (Vec<DistrictLayout>, Vec<(String, Vec<usize>)>) {
     let core = site.core.position;
     let town = town_wards(
         wards,
@@ -136,11 +136,16 @@ pub(super) fn lay_out(
         wards[ward].district =
             district.map(|district| district_identifier(&specification.districts[district]));
     }
-    order
+    let explanations = order
         .iter()
         .filter(|district| layouts.contains_key(district))
         .map(|&district| explained(specification, site, wards, &places, district, &layouts))
-        .collect()
+        .collect();
+    let wall_rings = rings
+        .into_iter()
+        .filter_map(|ring| ring.wall.map(|wall| (wall, ring.wards)))
+        .collect();
+    (explanations, wall_rings)
 }
 
 fn district_identifier(district: &District) -> Identifier {

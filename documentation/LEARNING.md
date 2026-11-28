@@ -336,6 +336,12 @@ the rivers to get land, sea and river wards. A river becomes a polygon by wideni
 to its width (a buffer).
 Read: https://en.wikipedia.org/wiki/Boolean_operations_on_polygons
 
+**Morphological closing.** Growing a shape by a distance and shrinking it back by the same
+distance: gaps and notches narrower than twice the distance fill, everything else stays. A
+wall's area closes over a river this way, so the wall crosses the river instead of following
+both banks (ADR-081, slice c).
+Read: https://en.wikipedia.org/wiki/Closing_(morphology)
+
 **Region growing.** Filling an area from seeds: each seed claims neighbouring pieces one at
 a time, best first, until it has its share. Our districts grow this way over the wards, taking
 turns so the district that has the least of its share goes next (ADR-081, G2).

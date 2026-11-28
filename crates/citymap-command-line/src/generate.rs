@@ -3,11 +3,11 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use citymap_core::layout::{DistrictLayout, Outcome};
+use citymap_core::layout::{DistrictLayout, GateFailure, Outcome};
 use citymap_core::model;
 use citymap_core::town_core::CoreNotice;
 use citymap_render::{Style, render_png, render_svg};
-use citymap_specification::specification::{RoadEnd, Seed, Specification};
+use citymap_specification::specification::{GateKind, RoadEnd, Seed, Specification};
 
 use crate::CommandLineError;
 use crate::arguments::GenerateArguments;
@@ -71,12 +71,19 @@ pub fn generate(arguments: &GenerateArguments) -> Result<Generated, CommandLineE
         }))
         .chain(roads_to_places(&specification))
         .collect();
-    let (district_warnings, failures) = district_messages(&model.layout.districts);
+    let (district_warnings, district_failures) = district_messages(&model.layout.districts);
     Ok(Generated {
         files,
         notices,
-        warnings: warnings.into_iter().chain(district_warnings).collect(),
-        failures,
+        warnings: warnings
+            .into_iter()
+            .chain(district_warnings)
+            .chain(defence_warnings(&specification))
+            .collect(),
+        failures: district_failures
+            .into_iter()
+            .chain(model.layout.gate_failures.iter().map(gate_failure))
+            .collect(),
     })
 }
 
@@ -133,6 +140,59 @@ pub struct Generated {
     /// Hard rules the map does not meet; the map is still written, and the program exits with
     /// code 3 (REQUIREMENTS.md F20).
     pub failures: Vec<String>,
+}
+
+/// The defences of the specification that pass 1 of S1 does not place yet: a separate ring's
+/// gap, posterns, water gates and the citadel (ADR-081, H3 and K1).
+fn defence_warnings(specification: &Specification) -> impl Iterator<Item = String> + '_ {
+    let defences = &specification.defences;
+    let rings = defences
+        .walls
+        .iter()
+        .filter(|wall| wall.separate_ring)
+        .map(|wall| {
+            format!(
+                "wall `{}` keeps a separate ring: the gap is not drawn yet, it shares the outer \
+                 wall's line",
+                wall.identifier
+            )
+        });
+    let gates = defences.gates.iter().filter_map(|gate| {
+        let kind = match gate.kind {
+            GateKind::RoadGate { .. } => return None,
+            GateKind::Postern { .. } => "postern",
+            GateKind::WaterGate { .. } => "water gate",
+        };
+        Some(format!(
+            "{kind} `{}` is not placed yet: only road gates are",
+            gate.identifier
+        ))
+    });
+    let citadel = defences.citadel.iter().map(|citadel| {
+        format!(
+            "citadel `{}` is not placed yet: only walls and road gates are",
+            citadel.identifier
+        )
+    });
+    rings.chain(gates).chain(citadel)
+}
+
+/// A listed road gate the map gives no place to, a generation failure (ADR-064).
+fn gate_failure(failure: &GateFailure) -> String {
+    match failure {
+        GateFailure::NoCrossing { gate, road, wall } => {
+            format!("gate `{gate}`: road `{road}` never crosses wall `{wall}`")
+        }
+        GateFailure::SeveralCrossings {
+            gate,
+            road,
+            wall,
+            count,
+        } => format!(
+            "gate `{gate}`: road `{road}` crosses wall `{wall}` {count} times; give the gate \
+             an `end` to pick one"
+        ),
+    }
 }
 
 fn roads_to_places(specification: &Specification) -> impl Iterator<Item = String> + '_ {

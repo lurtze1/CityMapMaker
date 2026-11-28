@@ -48,6 +48,10 @@ pub enum IdentifierKind {
     Cell,
     /// A polygon of the ward mesh of S1: the land, sea or river part of a cell's patch.
     Ward,
+    /// A wall of the town: the outline of its area (ADR-063, ADR-081).
+    Wall,
+    /// A gate where a road crosses a wall (ADR-064, ADR-081).
+    Gate,
 }
 
 impl IdentifierKind {
@@ -71,6 +75,8 @@ impl IdentifierKind {
             IdentifierKind::Shoreline => 15,
             IdentifierKind::Cell => 16,
             IdentifierKind::Ward => 17,
+            IdentifierKind::Wall => 18,
+            IdentifierKind::Gate => 19,
         }
     }
 
@@ -94,6 +100,8 @@ impl IdentifierKind {
             IdentifierKind::Shoreline => "shoreline",
             IdentifierKind::Cell => "cell",
             IdentifierKind::Ward => "ward",
+            IdentifierKind::Wall => "wall",
+            IdentifierKind::Gate => "gate",
         }
     }
 }
