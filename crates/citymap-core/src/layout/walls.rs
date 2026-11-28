@@ -11,7 +11,7 @@ use crate::geometry::{self, Area, Point, Polygon, Polyline};
 use crate::identifier::{Identifier, IdentifierKind};
 use crate::site::SiteOutput;
 use citymap_specification::specification::{
-    AlongWater, Gate, GateKind, Road, RoadEnd, Specification, Wall, WallKind,
+    AlongWater, Gate, GateKind, Road, Specification, Wall, WallKind,
 };
 
 /// One wall: the outline of the land wards of its area.
@@ -120,7 +120,7 @@ pub(super) fn lay_out(
                 AlongWater::Open => water.parts_outside(&rings),
             };
             WallLayout {
-                identifier: wall_identifier(&wall.identifier),
+                identifier: Identifier::new(IdentifierKind::Wall, &[], &[&wall.identifier]),
                 name: wall.identifier.clone(),
                 kind: wall.kind,
                 lines,
@@ -161,10 +161,6 @@ pub(super) fn lay_out(
         gates,
         failures,
     }
-}
-
-fn wall_identifier(name: &str) -> Identifier {
-    Identifier::new(IdentifierKind::Wall, &[], &[name])
 }
 
 /// The wards of `wall`'s own ring and of the rings of every wall inside it.
@@ -236,7 +232,8 @@ fn gate_names(
                 });
                 continue;
             }
-            (Some(end), _) => nearest_to(end, road, count),
+            (Some(end), _) if *end == road.ends[0] => 0,
+            (Some(_), _) => count - 1,
             (None, 1) => 0,
             (None, _) => {
                 failures.push(GateFailure::SeveralCrossings {
@@ -261,16 +258,12 @@ fn gate_names(
     names
 }
 
-/// Of `count` crossings in order along `road`, the one closest to `end`: the first for the
-/// road's first end, else the last.
-fn nearest_to(end: &RoadEnd, road: &Road, count: usize) -> usize {
-    if *end == road.ends[0] { 0 } else { count - 1 }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use citymap_specification::specification::{CompassRegion, Importance, RiverCrossingKind};
+    use citymap_specification::specification::{
+        CompassRegion, Importance, RiverCrossingKind, RoadEnd,
+    };
 
     fn high_road() -> Road {
         Road {
