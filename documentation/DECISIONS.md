@@ -2759,6 +2759,11 @@ Roads along a jagged wall (Jeffrey, slice c): option 1, left to the milestone 3 
 wall's area crosses it several times and gets a gate at each crossing. Rejected by Jeffrey:
 2 merging gates closer than a set distance along the road, which hides the zigzag and changes
 the gate count; 3 smoothing the wall line, which puts wards outside their own wall.
+A lone district outside the walls (Jeffrey, slice c): it takes the leftover ring of town wards
+around the wall and can fall apart into pieces, because `merge_strays` has no other district
+in that ring to give them to. Left to the deepen issue, where a district outside the walls
+grows from its seed. Rejected by Jeffrey for now: keeping only the seed's piece, which leaves
+the town short of wards; growing from the seed in slice c, which brings deepen work forward.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 
