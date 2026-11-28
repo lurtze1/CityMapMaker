@@ -336,6 +336,16 @@ the rivers to get land, sea and river wards. A river becomes a polygon by wideni
 to its width (a buffer).
 Read: https://en.wikipedia.org/wiki/Boolean_operations_on_polygons
 
+**Region growing.** Filling an area from seeds: each seed claims neighbouring pieces one at
+a time, best first, until it has its share. Our districts grow this way over the wards, taking
+turns so the district that has the least of its share goes next (ADR-081, G2).
+Read: https://en.wikipedia.org/wiki/Region_growing
+
+**Topological order.** An order of things where each comes after everything it depends on,
+such as a district placed after the district its `near` rule points at. It exists when the
+dependencies have no cycle (ADR-066, ADR-081 O1).
+Read: https://en.wikipedia.org/wiki/Topological_sorting
+
 **Bilinear interpolation.** How a height between four grid corners is found: blend the two
 southern corners by how far east the point lies, the same for the two northern corners, then
 blend those two results by how far north the point lies. A point exactly on a corner gets

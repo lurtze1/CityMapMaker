@@ -6,7 +6,7 @@ mod raster;
 mod svg_document;
 
 use citymap_core::geometry::Point;
-use citymap_core::layout::Cover;
+use citymap_core::layout::{Cover, Ward};
 use citymap_core::model::CityModel;
 use citymap_core::terrain::{Contour, Terrain};
 use citymap_specification::specification::{Importance, RiverCrossingKind};
@@ -71,6 +71,12 @@ pub struct Style {
     pub ward_colour: String,
     /// The width of a ward border; default 1 m.
     pub ward_width: Length,
+    /// Whether each district's wards are filled in its own colour; default on (ADR-081, N3).
+    /// Tier T1 judges the map with it off, tier T2 with it on.
+    pub district_shading: bool,
+    /// The fills of the districts, in the order S1 laid them out, used again from the start
+    /// when there are more districts; default eight muted colours.
+    pub district_colours: Vec<String>,
 }
 
 impl Default for Style {
@@ -101,6 +107,13 @@ impl Default for Style {
             shoreline_width: Length::new(2.0).expect("2 m is a valid length"),
             ward_colour: "#9a9a9a".to_string(),
             ward_width: Length::new(1.0).expect("1 m is a valid length"),
+            district_shading: true,
+            district_colours: [
+                "#e6c79c", "#c6d6a8", "#dcb6c4", "#b3cfdc", "#e2d48e", "#cbb59a", "#b5d3bf",
+                "#d9bba1",
+            ]
+            .map(str::to_string)
+            .to_vec(),
         }
     }
 }
@@ -205,10 +218,20 @@ pub fn render_svg_with_contours(model: &CityModel, style: &Style, contours: &[Co
 
 fn ward_group(model: &CityModel, style: &Style) -> Group {
     let extent = model.site.extent_metres.get();
-    let paint = Paint {
-        fill: "none",
-        stroke: &style.ward_colour,
-        stroke_width: style.ward_width.get(),
+    let colour_of = |ward: &Ward| -> &str {
+        let index = ward.district.and_then(|district| {
+            model
+                .layout
+                .districts
+                .iter()
+                .position(|laid_out| laid_out.identifier == district)
+        });
+        match index {
+            Some(index) if style.district_shading && !style.district_colours.is_empty() => {
+                &style.district_colours[index % style.district_colours.len()]
+            }
+            _ => "none",
+        }
     };
     model
         .layout
@@ -216,6 +239,11 @@ fn ward_group(model: &CityModel, style: &Style) -> Group {
         .iter()
         .filter(|ward| ward.cover == Cover::Land)
         .fold(Group::new("wards"), |group, ward| {
+            let paint = Paint {
+                fill: colour_of(ward),
+                stroke: &style.ward_colour,
+                stroke_width: style.ward_width.get(),
+            };
             group.polygon(&flipped(ward.shape.exterior(), extent), &paint)
         })
 }

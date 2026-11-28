@@ -2689,6 +2689,27 @@ cuts off joins its neighbour on the same side, which makes wards along a cliff b
 regular; Jeffrey kept that for pass 1 (rejected: a lower threshold; moving points off the cliff
 now). Moving points off cliffs, and wards that follow roads and terrain, go on milestone 3's
 deepen list.
+Slice b, #316 (Claude, building E1, F1, G2, I1, L3, N3, O1): the town is the land wards nearest
+the core until their area reaches 0.1194 x population^0.714 ha (`TOWN_AREA_FACTOR_HECTARES`,
+`TOWN_AREA_EXPONENT`); walls take successive rings of that list by the weight of their own
+districts, walls side by side in file order; in each ring the districts seed at their best
+free ward in dependency order, then the district with the smallest filled share takes its best
+free neighbouring ward, or its best free ward elsewhere in the ring (boxed in, a warning); a
+ward a hard rule rejects is never taken, so a ring can keep wards without a district. Rules are
+judged met or unmet on a ward (#49 decides grading): compass regions from the core, with the
+slice compared by cosine; `near` and `far_from` from the ward's site to a district's ward
+sites, a road's or river's course, a pinned centre or the core; `on_water` when the ward
+borders a sea or river ward; high and low ground as the top and bottom quarter of the
+ground's height range. `inside_walls`, `in_district` and `min_spacing` are judged from
+milestone 4, and a rule pointing at an unpinned object is skipped with a warning. Each
+district's explanation judges every rule on its seed ward and gives the share of its wards
+that meet it. The command line prints unmet soft rules, skipped rules and boxed-in districts
+as warnings, and an unmet hard rule or a district without a ward as an error with exit code 3,
+after writing the map. District locality (Jeffrey, during the build): a pin in Truro's town
+moved 6 wards' districts farther than 250 m from it, because rings and growth are town-wide;
+G4 covers ward shapes, and districts become keepable by writing them back (#320). Rejected by
+Jeffrey: writing districts back now; assigning wards to the nearest weighted seed (a power
+diagram).
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 

@@ -13,7 +13,9 @@ use citymap_specification::specification::Specification;
 const PICTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../output/golden");
 
 /// A bay, a river into it and a river across the site, a cliff, a pin near a cell corner, two
-/// pins in one cell, a pin in the sea and a pin on a river (ADR-081).
+/// pins in one cell, a pin in the sea and a pin on a river; five districts behind nested walls
+/// with a hard rule, rules pointing at a district, a pinned and an unpinned landmark, high
+/// ground and compass slices (ADR-081).
 const WARDHOLM: &str = "\
 schema: 1
 identity:
@@ -32,7 +34,44 @@ site:
       - { identifier: wend, from: north, to: south_east, width_metres: 30 }
       - { identifier: lisk, from: west, to: north_east, width_metres: 12 }
 districts:
-  - { identifier: old_town, name: Old Town, function: residential, weight: 1 }
+  - identifier: quay
+    name: The Quay
+    function: harbour
+    weight: 1
+    constraints:
+      - { rule: on_water, hard: true }
+  - identifier: old_town
+    name: Old Town
+    function: residential
+    weight: 2
+    constraints:
+      - { rule: near, target: quay, within_metres: 200 }
+      - { rule: near, target: keep }
+  - identifier: high_terrace
+    name: High Terrace
+    function: residential
+    wealth: rich
+    weight: 1
+    constraints:
+      - { rule: on_high_ground }
+      - { rule: compass_region, region: north }
+  - identifier: chapel_close
+    name: Chapel Close
+    function: religious_precinct
+    weight: 1
+    constraints:
+      - { rule: near, target: old_chapel }
+  - identifier: west_fields
+    name: West Fields
+    function: residential
+    weight: 2
+    constraints:
+      - { rule: compass_region, region: west, width_degrees: 90 }
+      - { rule: away_from_water, weight: 2 }
+defences:
+  walls:
+    - { identifier: town_wall, kind: stone, encloses: [old_town, high_terrace, chapel_close, harbour_wall] }
+    - { identifier: harbour_wall, kind: palisade, encloses: [quay] }
 landmarks:
   - identifier: corner_tower
     name: Corner Tower
@@ -52,6 +91,10 @@ landmarks:
     importance: minor
     resolved: { x: 470, y: 870, rotation_degrees: 0, width_metres: 5, depth_metres: 5 }
     pinned: true
+  - identifier: old_chapel
+    name: Old Chapel
+    function: religious
+    importance: minor
   - identifier: beacon
     name: Beacon
     function: utility
@@ -75,9 +118,16 @@ fn wardholm_layout_output() {
     let specification: Specification =
         yaml::from_text(WARDHOLM).expect("the test specification is valid");
     fs::create_dir_all(PICTURES).expect("the output folder can be made");
-    let png =
-        render_png(&model::generate(&specification), &Style::default()).expect("the map renders");
-    fs::write(format!("{PICTURES}/wardholm-layout.png"), png).expect("the picture is written");
+    let city = model::generate(&specification);
+    let shaded = render_png(&city, &Style::default()).expect("the map renders");
+    fs::write(format!("{PICTURES}/wardholm-layout.png"), shaded).expect("the picture is written");
+    let plain = Style {
+        district_shading: false,
+        ..Style::default()
+    };
+    let unshaded = render_png(&city, &plain).expect("the map renders");
+    fs::write(format!("{PICTURES}/wardholm-layout-unshaded.png"), unshaded)
+        .expect("the picture is written");
     let site = site::run(&specification);
     insta::assert_json_snapshot!(layout::run(&specification, &site));
 }

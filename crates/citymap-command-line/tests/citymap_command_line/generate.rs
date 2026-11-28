@@ -329,3 +329,30 @@ fn truros_core_lies_on_its_one_river_nearest_the_centre() {
         (1200.0, 1200.0)
     );
 }
+
+#[test]
+fn an_unmet_hard_rule_writes_the_map_and_exits_with_code_3() {
+    let output = folder("hard_rule");
+    fs::create_dir_all(&output).expect("the folder can be made");
+    let example = fs::read_to_string(example()).expect("the example reads");
+    let text = example.replace(
+        "    weight: 1\n",
+        "    weight: 1\n    constraints:\n      - { rule: far_from, target: core, beyond_metres: 5000, hard: true }\n",
+    );
+    assert_ne!(text, example, "the example has a district weight to follow");
+    let specification = output.join("example.yaml");
+    fs::write(&specification, text).expect("the specification is written");
+    let path = specification.to_str().expect("the temporary path is text");
+    let folder_text = output.to_str().expect("the temporary path is text");
+    let program = run(&["generate", path, "--output", folder_text]);
+    assert_eq!(program.status.code(), Some(3));
+    let message = String::from_utf8(program.stderr).expect("stderr is text");
+    assert!(
+        message.contains("error: district `old_town`: no ward of its ring meets the hard rule `far_from core beyond 5000 m`"),
+        "{message}"
+    );
+    assert!(
+        output.join("example-seed-1.svg").exists(),
+        "the map is still written"
+    );
+}

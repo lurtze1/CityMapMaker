@@ -264,7 +264,8 @@ Jeffrey if the tool ever runs as a monitored service.
   S1's wards are the exception (ADR-081, R): a Voronoi border depends on sites two cells away,
   so a new pin may change wards in the two rings around its cell, and a ward outside them may
   move by at most 2 cm: `geo` computes the whole diagram in one pass, and joining a sliver to
-  its neighbour closes a gap of up to 1 cm.
+  its neighbour closes a gap of up to 1 cm. District borders are decided town-wide and are not
+  local until districts can be written back (#320).
   Rejected alternative: Watabou-style spiral sites with Lloyd relaxation (global, so not
   local). This is testable (see §8).
 

@@ -3,6 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use citymap_core::layout::{DistrictLayout, Outcome};
 use citymap_core::model;
 use citymap_core::town_core::CoreNotice;
 use citymap_render::{Style, render_png, render_svg};
@@ -70,11 +71,52 @@ pub fn generate(arguments: &GenerateArguments) -> Result<Generated, CommandLineE
         }))
         .chain(roads_to_places(&specification))
         .collect();
+    let (district_warnings, failures) = district_messages(&model.layout.districts);
     Ok(Generated {
         files,
         notices,
-        warnings,
+        warnings: warnings.into_iter().chain(district_warnings).collect(),
+        failures,
     })
+}
+
+/// The warnings and the constraint failures of S1's districts (ADR-059, ADR-081): an unmet or
+/// unjudged soft rule and a boxed-in district are warnings; an unmet hard rule and a district
+/// without a ward are failures, exit code 3 (REQUIREMENTS.md F20).
+fn district_messages(districts: &[DistrictLayout]) -> (Vec<String>, Vec<String>) {
+    let mut warnings = Vec::new();
+    let mut failures = Vec::new();
+    for district in districts {
+        let name = &district.name;
+        if district.seed.is_none() {
+            failures.push(format!(
+                "district `{name}` got no ward: its ring of the town had none left"
+            ));
+        }
+        if district.boxed_in {
+            warnings.push(format!(
+                "district `{name}` ran out of neighbouring wards and took a ward elsewhere in its ring"
+            ));
+        }
+        for result in &district.rules {
+            let rule = &result.rule;
+            match (&result.outcome, result.hard) {
+                (Outcome::Met, _) => {}
+                (Outcome::Unmet, true) => failures.push(format!(
+                    "district `{name}`: no ward of its ring meets the hard rule `{rule}`"
+                )),
+                (Outcome::Unmet, false) => warnings.push(format!(
+                    "district `{name}`: the soft rule `{rule}` is not met where it was placed"
+                )),
+                (Outcome::Skipped(reason), _) => {
+                    warnings.push(format!(
+                        "district `{name}`: the rule `{rule}` was not judged: {reason}"
+                    ));
+                }
+            }
+        }
+    }
+    (warnings, failures)
 }
 
 /// What `generate` did: the files it wrote, and the notices and warnings to show.
@@ -84,8 +126,12 @@ pub struct Generated {
     pub files: Vec<PathBuf>,
     /// Remarks about the result that are no error, one sentence each.
     pub notices: Vec<String>,
-    /// Remarks about the specification that may point to a mistake, such as a misspelt label.
+    /// Remarks about the specification that may point to a mistake, such as a misspelt label,
+    /// and soft rules the map does not meet.
     pub warnings: Vec<String>,
+    /// Hard rules the map does not meet; the map is still written, and the program exits with
+    /// code 3 (REQUIREMENTS.md F20).
+    pub failures: Vec<String>,
 }
 
 fn roads_to_places(specification: &Specification) -> impl Iterator<Item = String> + '_ {
