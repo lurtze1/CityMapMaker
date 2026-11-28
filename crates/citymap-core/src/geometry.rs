@@ -18,6 +18,8 @@
 //! - `Buffer::buffer`: a river's course widened to its width, and a ward widened by 2 cm to
 //!   find the border it shares with a neighbour.
 //! - `BooleanOps::clip` and `geo::MultiLineString`: the part of a ring along a neighbour.
+//! - `Intersects::intersects` on a widened region: which points of a wall's outline lie on
+//!   land, so a bridged gap is crossed straight.
 //! - `Area::unsigned_area`, `BoundingRect::bounding_rect`, `Intersects::intersects`: area,
 //!   bounds and point tests of polygons.
 //!
@@ -396,6 +398,30 @@ impl Area {
             .collect()
     }
 
+    /// The closed `rings` with every run of points farther than 2 cm from the region replaced
+    /// by one straight segment between the points on either side of it: where an outline
+    /// bridges a gap, such as a wall across a river, it crosses straight (Jeffrey in #317). A
+    /// ring with no point near the region is kept as it is.
+    pub fn straight_across(&self, rings: &[Polyline]) -> Vec<Polyline> {
+        let near = self.shape.buffer(0.02);
+        rings
+            .iter()
+            .map(|ring| {
+                let open = &ring.points[..ring.points.len() - 1];
+                let mut kept: Vec<Point> = open
+                    .iter()
+                    .copied()
+                    .filter(|point| near.intersects(&geo::Point::from(coordinate_from(*point))))
+                    .collect();
+                if kept.len() < 2 {
+                    return ring.clone();
+                }
+                kept.push(kept[0]);
+                Polyline { points: kept }
+            })
+            .collect()
+    }
+
     /// Everything that lies in either region.
     #[must_use]
     pub fn union(&self, other: &Area) -> Area {
@@ -653,6 +679,22 @@ mod tests {
         let east = box_polygon(14.0, 0.0, 24.0, 10.0);
         assert_eq!(outline(&[&west, &east], 0.0).len(), 2);
         assert_eq!(outline(&[&west, &east], 5.0).len(), 1);
+    }
+
+    #[test]
+    fn a_bridged_gap_is_crossed_straight() {
+        let west = box_polygon(0.0, 0.0, 10.0, 10.0);
+        let east = box_polygon(14.0, 0.0, 24.0, 10.0);
+        let land = Area::from_polygons(&[&west, &east]);
+        let rings = land.straight_across(&outline(&[&west, &east], 5.0));
+        assert_eq!(rings.len(), 1);
+        let points = rings[0].points();
+        assert_eq!(points.first(), points.last());
+        assert!(
+            (length_of(&rings) - 68.0).abs() < 0.1,
+            "{}",
+            length_of(&rings)
+        );
     }
 
     #[test]

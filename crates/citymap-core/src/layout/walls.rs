@@ -121,7 +121,8 @@ pub(super) fn lay_out(
                 .into_iter()
                 .map(|ward| &wards[ward].shape)
                 .collect();
-            let rings = geometry::outline(&shapes, widest_river);
+            let rings = Area::from_polygons(&shapes)
+                .straight_across(&geometry::outline(&shapes, widest_river));
             let lines = match wall.along_water {
                 AlongWater::Wall => rings,
                 AlongWater::Open => water.parts_outside(&rings),

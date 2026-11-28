@@ -2745,6 +2745,12 @@ Paris (the Seine). Rejected by Jeffrey: 2 a wall along each bank (Frankfurt's Ma
 a choice per wall), 3 crossing or bank walls by river width. Rejected by Claude while building:
 adding the whole river wards between two banks, because a river ward runs to the next cell
 border and drew the wall up the river to the map edge.
+Walls across water (Jeffrey, slice c stage 6): option 1, straight across; every run of the
+closed outline farther than 2 cm from the wall's own wards becomes one straight segment, so a
+river crossing and a river mouth on the shore are crossed in a straight line, as the chain
+between York's Lendal and Barker towers. Rejected by Jeffrey: 2 leave the rounded cap the
+closing leaves at a river mouth; 3 a wider closing, which fills every other notch too. Open for
+later in a deepen issue: how a wall meets water in more detail (towers, chains, water gates).
 Gates on a shared stretch (Jeffrey, slice c): option 1, one gate. Where a road crosses a stretch
 that a wall shares with a wall it encloses, the enclosing wall owns the gate and the inner wall
 has none there, as ADR-063 treats a shared stretch as one wall. Rejected by Jeffrey: 2 a gate
