@@ -2754,6 +2754,11 @@ through the ruin. Rejected by Jeffrey: 2 gates in razed walls, marking where the
 stood, because they look the same as working gates. A listed gate on a razed wall is a
 failure, exit code 3, like the other listed-gate failures of ADR-064. Rejected by Jeffrey: a
 warning that leaves the gate out.
+Roads along a jagged wall (Jeffrey, slice c): option 1, left to the milestone 3 deepen item
+"wards follow roads and terrain"; until then a road that runs along the cell-shaped edge of a
+wall's area crosses it several times and gets a gate at each crossing. Rejected by Jeffrey:
+2 merging gates closer than a set distance along the road, which hides the zigzag and changes
+the gate count; 3 smoothing the wall line, which puts wards outside their own wall.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 
