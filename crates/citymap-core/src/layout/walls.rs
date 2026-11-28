@@ -77,6 +77,13 @@ pub enum GateFailure {
         /// How often the road crosses the wall.
         count: usize,
     },
+    /// The gate's wall is razed, and a razed wall has no gates (Jeffrey in slice c).
+    RazedWall {
+        /// The listed gate.
+        gate: String,
+        /// Its wall.
+        wall: String,
+    },
 }
 
 /// The walls, gates and gate failures of the town.
@@ -128,7 +135,20 @@ pub(super) fn lay_out(
         })
         .collect();
     let mut gates = Vec::new();
-    let mut failures = Vec::new();
+    let mut failures: Vec<GateFailure> = specification
+        .defences
+        .gates
+        .iter()
+        .filter(|gate| {
+            walls
+                .iter()
+                .any(|wall| wall.name == gate.wall && wall.kind == WallKind::Razed)
+        })
+        .map(|gate| GateFailure::RazedWall {
+            gate: gate.identifier.clone(),
+            wall: gate.wall.clone(),
+        })
+        .collect();
     for layout in walls.iter().filter(|wall| wall.kind != WallKind::Razed) {
         for (road, course) in specification.roads.iter().filter_map(|road| {
             let identifier = Identifier::new(IdentifierKind::Road, &[], &[&road.identifier]);

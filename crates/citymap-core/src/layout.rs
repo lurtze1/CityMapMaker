@@ -1071,6 +1071,20 @@ mod tests {
     }
 
     #[test]
+    fn a_listed_gate_on_a_razed_wall_fails() {
+        let mut specification = walled_town(1);
+        specification.defences.walls[0].kind = WallKind::Razed;
+        specification.defences.gates = vec![road_gate("west_gate", None)];
+        assert_eq!(
+            layout_of(&specification).gate_failures,
+            vec![GateFailure::RazedWall {
+                gate: "west_gate".to_string(),
+                wall: "outer_wall".to_string(),
+            }]
+        );
+    }
+
+    #[test]
     fn a_road_without_a_course_before_it_leaves_the_gate_names_alone() {
         let mut specification = walled_town(1);
         let mut to_place = specification.roads[0].clone();

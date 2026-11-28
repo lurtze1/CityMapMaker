@@ -201,6 +201,9 @@ fn gate_failure(failure: &GateFailure) -> String {
         GateFailure::NoCrossing { gate, road, wall } => {
             format!("gate `{gate}`: road `{road}` never crosses wall `{wall}`")
         }
+        GateFailure::RazedWall { gate, wall } => {
+            format!("gate `{gate}`: wall `{wall}` is razed, and a razed wall has no gates")
+        }
         GateFailure::SameCrossing { gate, taken_by } => {
             format!("gate `{gate}` picks the same crossing as gate `{taken_by}`")
         }

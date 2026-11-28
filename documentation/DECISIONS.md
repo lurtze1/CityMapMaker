@@ -2751,7 +2751,9 @@ has none there, as ADR-063 treats a shared stretch as one wall. Rejected by Jeff
 per wall, two names for one opening.
 Gates in razed walls (Jeffrey, slice c): option 1, a razed wall has no gates; the road runs
 through the ruin. Rejected by Jeffrey: 2 gates in razed walls, marking where the old gates
-stood, because they look the same as working gates.
+stood, because they look the same as working gates. A listed gate on a razed wall is a
+failure, exit code 3, like the other listed-gate failures of ADR-064. Rejected by Jeffrey: a
+warning that leaves the gate out.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 
