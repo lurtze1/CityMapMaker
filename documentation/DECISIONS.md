@@ -2692,18 +2692,24 @@ deepen list.
 Slice b, #316 (Claude, building E1, F1, G2, I1, L3, N3, O1): the town is the land wards nearest
 the core until their area reaches 0.1194 x population^0.714 ha (`TOWN_AREA_FACTOR_HECTARES`,
 `TOWN_AREA_EXPONENT`); walls take successive rings of that list by the weight of their own
-districts, walls side by side in file order; in each ring the districts seed at their best
-free ward in dependency order, then the district with the smallest filled share takes its best
-free neighbouring ward, or its best free ward elsewhere in the ring (boxed in, a warning); a
-ward a hard rule rejects is never taken, so a ring can keep wards without a district. Rules are
+districts, walls side by side in file order, a district listed under nested walls belonging to
+the innermost, and the outermost wall's ring taking the rest when every district is walled; in
+each ring the districts seed at their best free ward in dependency order, then the district
+with the smallest filled share takes its best free neighbouring ward (a land ward across one
+river ward counts as neighbouring, as a town grows over its bridges), or its best free ward
+elsewhere in the ring (boxed in, a warning); a ward a hard rule rejects is never taken, not
+even as a seed, so a ring can keep wards without a district and a district can get none. Rules are
 judged met or unmet on a ward (#49 decides grading): compass regions from the core, with the
 slice compared by cosine; `near` and `far_from` from the ward's site to a district's ward
 sites, a road's or river's course, a pinned centre or the core; `on_water` when the ward
 borders a sea or river ward; high and low ground as the top and bottom quarter of the
-ground's height range. `inside_walls`, `in_district` and `min_spacing` are judged from
-milestone 4, and a rule pointing at an unpinned object is skipped with a warning. Each
-district's explanation judges every rule on its seed ward and gives the share of its wards
-that meet it. The command line prints unmet soft rules, skipped rules and boxed-in districts
+land's height range (the land wards' sites, so the sea floor does not count;
+`rules::HIGH_OR_LOW_GROUND_SHARE`). `inside_walls`, `in_district` and `min_spacing` are judged
+from milestone 4, and a rule pointing at an unpinned object, or at a district in a ring
+farther out, is skipped with a warning. Each district's explanation gives every rule's result
+on its seed ward at the moment the seed was taken, and the share of its final wards that meet
+it. Rules are a `match` over the closed `Rule` enum (`rules::judge`); the evaluator trait and
+registry of ARCHITECTURE.md §6 arrive with rule packs in milestone 8. The command line prints unmet soft rules, skipped rules and boxed-in districts
 as warnings, and an unmet hard rule or a district without a ward as an error with exit code 3,
 after writing the map. District locality (Jeffrey, during the build): a pin in Truro's town
 moved 6 wards' districts farther than 250 m from it, because rings and growth are town-wide;

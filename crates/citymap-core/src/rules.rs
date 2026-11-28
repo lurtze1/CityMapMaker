@@ -8,6 +8,10 @@ use citymap_specification::specification::{
 
 use crate::geometry::{self, Point, Polyline};
 
+/// The share of the land's height range, from the top, that counts as high ground, and from
+/// the bottom, as low ground: the highest and lowest quarter (ADR-059).
+pub const HIGH_OR_LOW_GROUND_SHARE: f64 = 0.25;
+
 /// What judging a rule on one place gave.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Judgement {
@@ -38,7 +42,7 @@ pub struct Surroundings<'a> {
     pub core: Point,
     /// The radius around the core that counts as `centre`.
     pub centre_radius_metres: f64,
-    /// The lowest and highest heights of the ground, in metres.
+    /// The lowest and highest heights of the land, in metres.
     pub heights: (f64, f64),
     /// Finds a rule's target by its specification identifier; `None` when the target has no
     /// position yet, such as an unpinned landmark before S2.
@@ -102,11 +106,11 @@ pub fn judge(rule: &Rule, place: &Place, surroundings: &Surroundings) -> Judgeme
         Rule::AwayFromWater => verdict(!place.touches_water),
         Rule::OnHighGround => {
             let (lowest, highest) = surroundings.heights;
-            verdict(place.height_metres >= lowest + 0.75 * (highest - lowest))
+            verdict(place.height_metres >= highest - HIGH_OR_LOW_GROUND_SHARE * (highest - lowest))
         }
         Rule::OnLowGround => {
             let (lowest, highest) = surroundings.heights;
-            verdict(place.height_metres <= lowest + 0.25 * (highest - lowest))
+            verdict(place.height_metres <= lowest + HIGH_OR_LOW_GROUND_SHARE * (highest - lowest))
         }
         Rule::InsideWalls { .. }
         | Rule::OutsideWalls { .. }
@@ -122,8 +126,8 @@ pub fn judge(rule: &Rule, place: &Place, surroundings: &Surroundings) -> Judgeme
 fn skipped(target: &str) -> impl FnOnce() -> Judgement + '_ {
     move || {
         Judgement::Skipped(format!(
-            "`{target}` has no position yet; an unpinned landmark, open space or crossing is \
-             placed in milestone 4 (#50)"
+            "`{target}` has no position yet: an unpinned landmark, open space or crossing is \
+             placed in milestone 4 (#50), and a district in a ring farther out is placed later"
         ))
     }
 }

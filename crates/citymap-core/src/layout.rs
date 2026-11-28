@@ -881,6 +881,92 @@ mod tests {
     }
 
     #[test]
+    fn a_district_under_two_nested_walls_belongs_to_the_inner_one() {
+        let mut specification = walled_town(1);
+        specification.defences.walls[0]
+            .encloses
+            .push("quay".to_string());
+        let layout = layout_of(&specification);
+        let quays: Vec<&DistrictLayout> = layout
+            .districts
+            .iter()
+            .filter(|district| district.name == "quay")
+            .collect();
+        assert_eq!(quays.len(), 1);
+        assert_eq!(quays[0].wall.as_deref(), Some("inner_wall"));
+        let owned = layout
+            .wards
+            .iter()
+            .filter(|ward| ward.district == Some(quays[0].identifier))
+            .count();
+        assert_eq!(
+            owned,
+            quays[0].wards.len(),
+            "every quay ward is in its explanation"
+        );
+    }
+
+    #[test]
+    fn when_every_district_is_walled_the_outermost_ring_takes_the_rest() {
+        let mut specification = walled_town(1);
+        specification.defences.walls[0]
+            .encloses
+            .push("fields".to_string());
+        for district in &mut specification.districts {
+            district.constraints.clear();
+        }
+        let layout = layout_of(&specification);
+        assert!(
+            layout
+                .districts
+                .iter()
+                .all(|district| district.wall.is_some())
+        );
+        let assigned: f64 = layout
+            .wards
+            .iter()
+            .filter(|ward| ward.district.is_some())
+            .map(|ward| ward.shape.area_square_metres())
+            .sum();
+        assert!(assigned >= town_area_square_metres(8000), "{assigned}");
+    }
+
+    #[test]
+    fn a_district_no_ward_can_hold_gets_no_seed() {
+        let mut specification = walled_town(1);
+        specification.districts[2].constraints = vec![rule(
+            Rule::FarFrom {
+                target: "core".to_string(),
+                beyond_metres: length(5000.0),
+            },
+            true,
+        )];
+        let layout = layout_of(&specification);
+        let fields = district_of(&layout, "fields");
+        assert_eq!(fields.seed, None);
+        assert_eq!(fields.wards, Vec::new());
+        assert_eq!(fields.rules[0].outcome, Outcome::Unmet);
+    }
+
+    #[test]
+    fn districts_in_a_cycle_fall_back_to_file_order() {
+        let mut districts = walled_town(1).districts;
+        districts[0].constraints.push(rule(
+            Rule::Near {
+                target: "market".to_string(),
+                within_metres: length(100.0),
+            },
+            false,
+        ));
+        let order = districts::dependency_order(&districts);
+        assert_eq!(
+            order,
+            vec![2, 0, 1],
+            "fields depends on nothing; the cycle of quay and market falls back to file order"
+        );
+    }
+
+    #[test]
     fn a_district_that_points_at_another_comes_after_it() {
         let mut districts = walled_town(1).districts;
         districts.swap(0, 1);
@@ -951,6 +1037,27 @@ mod tests {
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(32))]
+
+        #[test]
+        fn districts_hold_their_hard_rules_and_never_share_a_ward(seed in any::<u64>()) {
+            let layout = layout_of(&walled_town(seed));
+            let mut seen = BTreeSet::new();
+            for district in &layout.districts {
+                for ward in &district.wards {
+                    prop_assert!(seen.insert(*ward), "{:?} is in two districts", ward);
+                }
+                for result in district.rules.iter().filter(|result| result.hard) {
+                    prop_assert_eq!(result.wards_meeting_percent, 100, "{}", result.rule);
+                }
+            }
+            let land: BTreeSet<Identifier> = layout
+                .wards
+                .iter()
+                .filter(|ward| ward.cover == Cover::Land)
+                .map(|ward| ward.identifier)
+                .collect();
+            prop_assert!(seen.is_subset(&land));
+        }
 
         #[test]
         fn every_cell_site_lies_in_the_middle_of_its_cell(seed in any::<u64>()) {

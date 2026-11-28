@@ -94,6 +94,7 @@ pub(super) fn lay_out(
     let neighbours = neighbours(wards);
     let places = places(site, wards, &neighbours);
     let reach = across_rivers(wards, &neighbours);
+    let land_heights = land_heights(wards, &places);
     let ties: Vec<u64> = wards
         .iter()
         .map(|ward| {
@@ -125,6 +126,7 @@ pub(super) fn lay_out(
             wards,
             places: &places,
             ties: &ties,
+            land_heights,
         };
         grow(&judge, &members, ring, &reach, &mut owner, &mut layouts);
     }
@@ -192,6 +194,22 @@ fn neighbours(wards: &[Ward]) -> Vec<Vec<usize>> {
         }
     }
     found
+}
+
+/// The lowest and highest heights at the land wards' sites, so the sea floor and the foot of
+/// a sea cliff do not count as low ground.
+fn land_heights(wards: &[Ward], places: &[Place]) -> (f64, f64) {
+    wards
+        .iter()
+        .zip(places)
+        .filter(|(ward, _)| ward.cover == Cover::Land)
+        .map(|(_, place)| place.height_metres)
+        .fold(None, |range: Option<(f64, f64)>, height| {
+            Some(range.map_or((height, height), |(lowest, highest)| {
+                (lowest.min(height), highest.max(height))
+            }))
+        })
+        .unwrap_or((0.0, 0.0))
 }
 
 /// Every land ward's land neighbours, together with the land wards on the far bank of a river
@@ -278,15 +296,18 @@ fn rings(specification: &Specification, wards: &[Ward], town: &[usize]) -> Vec<R
         .map(|(index, wall)| (depth(&wall.identifier), index))
         .collect();
     ordered.sort_unstable();
+    let mut claimed: Vec<usize> = Vec::new();
     let mut groups: Vec<(Option<String>, Vec<usize>)> = ordered
         .iter()
         .map(|&(_, index)| {
             let wall = &walls[index];
-            let own = wall
+            let own: Vec<usize> = wall
                 .encloses
                 .iter()
                 .filter_map(|name| district_index(name))
+                .filter(|district| !claimed.contains(district))
                 .collect();
+            claimed.extend(&own);
             (Some(wall.identifier.clone()), own)
         })
         .collect();
@@ -294,7 +315,9 @@ fn rings(specification: &Specification, wards: &[Ward], town: &[usize]) -> Vec<R
     let outside: Vec<usize> = (0..specification.districts.len())
         .filter(|district| !walled.contains(district))
         .collect();
-    groups.push((None, outside));
+    if !outside.is_empty() || groups.is_empty() {
+        groups.push((None, outside));
+    }
     let total_weight: f64 = specification
         .districts
         .iter()
@@ -373,6 +396,7 @@ struct Layout {
     wards: Vec<usize>,
     area: f64,
     seed: Option<usize>,
+    at_seed: Vec<Judgement>,
     boxed_in: bool,
     stuck: bool,
 }
@@ -385,6 +409,7 @@ impl Layout {
             wards: Vec::new(),
             area: 0.0,
             seed: None,
+            at_seed: Vec::new(),
             boxed_in: false,
             stuck: false,
         }
@@ -397,6 +422,7 @@ struct Judge<'a> {
     wards: &'a [Ward],
     places: &'a [Place],
     ties: &'a [u64],
+    land_heights: (f64, f64),
 }
 
 impl Judge<'_> {
@@ -459,14 +485,7 @@ fn judge_on(
             }
             pinned_centre(specification, name).map(|centre| Target::Points(vec![centre]))
         };
-    let (lowest, highest) = judge
-        .site
-        .terrain
-        .grounds
-        .first()
-        .map_or((0.0, 0.0), |ground| {
-            (ground.lowest_metres.get(), ground.highest_metres.get())
-        });
+    let (lowest, highest) = judge.land_heights;
     let surroundings = Surroundings {
         core: judge.site.core.position,
         centre_radius_metres: specification.presets.centre_radius_metres.get(),
@@ -529,12 +548,7 @@ fn grow(
             .map(|(_, Reverse(ward))| ward)
     };
     for &district in members {
-        let seed = best(district, &mut ring.wards.iter().copied(), owner, layouts).or_else(|| {
-            ring.wards
-                .iter()
-                .copied()
-                .find(|&ward| owner[ward].is_none())
-        });
+        let seed = best(district, &mut ring.wards.iter().copied(), owner, layouts);
         let Some(layout) = layouts.get_mut(&district) else {
             continue;
         };
@@ -546,6 +560,18 @@ fn grow(
                 layout.area += area(&judge.wards[ward]);
             }
             None => layout.stuck = true,
+        }
+        let at_seed: Vec<Judgement> = judge.specification.districts[district]
+            .constraints
+            .iter()
+            .map(|constraint| {
+                seed.map_or(Judgement::Unmet, |ward| {
+                    judge_on(judge, constraint, ward, layouts)
+                })
+            })
+            .collect();
+        if let Some(layout) = layouts.get_mut(&district) {
+            layout.at_seed = at_seed;
         }
     }
     loop {
@@ -610,16 +636,18 @@ fn explained(
         wards,
         places,
         ties: &ties,
+        land_heights: land_heights(wards, places),
     };
     let rules = entry
         .constraints
         .iter()
-        .map(|constraint| {
+        .zip(&layout.at_seed)
+        .map(|(constraint, at_seed)| {
             let on = |ward: usize| judge_on(&judge, constraint, ward, layouts);
-            let outcome = match layout.seed.map(on) {
-                Some(Judgement::Met) => Outcome::Met,
-                Some(Judgement::Unmet) | None => Outcome::Unmet,
-                Some(Judgement::Skipped(reason)) => Outcome::Skipped(reason),
+            let outcome = match at_seed {
+                Judgement::Met => Outcome::Met,
+                Judgement::Unmet => Outcome::Unmet,
+                Judgement::Skipped(reason) => Outcome::Skipped(reason.clone()),
             };
             let meeting = layout
                 .wards

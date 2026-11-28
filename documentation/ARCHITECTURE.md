@@ -302,6 +302,9 @@ stages:
   `Candidate` is an enum over the placeable kinds (ward, landmark, open space, crossing).
   District rules are scored on wards. Hard rules
   reject; soft rules add weighted scores; ties break by the candidate's own RNG stream.
+  In code so far (pass 1, ADR-081): `citymap-core::rules::judge`, a `match` over the closed
+  `Rule` enum that gives met, unmet or skipped for one place; the trait and the registry arrive
+  with rule packs (milestone 8).
 - The registry is `BTreeMap<RuleName, Box<dyn Evaluator>>`, built explicitly in
   `citymap-command-line` as `Registry::new().with(citymap_core::rules::builtin())`, and handed to
   core through `Ctx`. No link-time registration crates (`inventory`, `linkme`): they are
