@@ -2716,6 +2716,10 @@ moved 6 wards' districts farther than 250 m from it, because rings and growth ar
 G4 covers ward shapes, and districts become keepable by writing them back (#320). Rejected by
 Jeffrey: writing districts back now; assigning wards to the nearest weighted seed (a power
 diagram).
+District colours (Jeffrey, stage 6: every district a unique colour): district `i` of `n` gets
+hue i x 360 / n at `Style.district_saturation_percent` and `district_lightness_percent`.
+Rejected by Claude: a fixed palette, which repeats past its length and had near-equal tans and
+greens.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 
