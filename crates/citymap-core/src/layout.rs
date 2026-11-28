@@ -1057,6 +1057,37 @@ mod tests {
         }
 
         #[test]
+        fn districts_without_hard_rules_in_one_ring_are_each_one_piece(seed in any::<u64>()) {
+            let mut specification = walled_town(seed);
+            specification.defences.walls.clear();
+            specification.districts[0].constraints.clear();
+            let layout = layout_of(&specification);
+            let neighbours = districts::neighbours(&layout.wards);
+            let reach = districts::across_rivers(&layout.wards, &neighbours);
+            for district in &layout.districts {
+                let Some(seed_ward) = district.seed else { continue };
+                let index = |identifier: Identifier| {
+                    layout.wards.iter().position(|ward| ward.identifier == identifier)
+                };
+                let start = index(seed_ward).expect("the seed is a ward");
+                let mut piece = vec![start];
+                let mut seen = BTreeSet::from([start]);
+                let mut next = 0;
+                while let Some(&ward) = piece.get(next) {
+                    next += 1;
+                    for &other in &reach[ward] {
+                        if layout.wards[other].district == Some(district.identifier)
+                            && seen.insert(other)
+                        {
+                            piece.push(other);
+                        }
+                    }
+                }
+                prop_assert_eq!(piece.len(), district.wards.len(), "{} is in pieces", district.name);
+            }
+        }
+
+        #[test]
         fn every_cell_site_lies_in_the_middle_of_its_cell(seed in any::<u64>()) {
             let layout = layout_of(&specification(seed));
             for ward in &layout.wards {

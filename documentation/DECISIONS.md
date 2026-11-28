@@ -2720,6 +2720,14 @@ District colours (Jeffrey, stage 6: every district a unique colour): district `i
 hue i x 360 / n at `Style.district_saturation_percent` and `district_lightness_percent`.
 Rejected by Claude: a fixed palette, which repeats past its length and had near-equal tans and
 greens.
+Whole districts (Jeffrey, stage 6, option 1): after growth, every piece of a district cut off
+from its seed's piece goes to the district of the same ring it shares the longest border with,
+ties to the earlier district in the file, when that district's hard rules allow every ward of
+the piece; a river crossing counts as connected, and a piece no district may take stays.
+Districts drift from their share, shown as area against share. Rejected by Jeffrey: stopping
+growth when boxed in (Watabou's districts vary in size this way), falling back to the nearest
+free ward, and leaving it for the deepen list. Redistricting's recombination (GerryChain's
+ReCom), which keeps districts whole and balances sizes, is the reference for exact shares.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 

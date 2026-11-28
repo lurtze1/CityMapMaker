@@ -3,7 +3,7 @@
 //! its best ward and grows in turns into neighbouring wards (G2), in dependency order (O1).
 
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 
@@ -40,7 +40,8 @@ pub struct DistrictLayout {
     pub area_square_metres: u64,
     /// The area its weight asked for, in whole square metres.
     pub share_square_metres: u64,
-    /// Whether it ran out of neighbouring wards and took a ward elsewhere in its ring.
+    /// Whether it ran out of neighbouring wards and took a ward elsewhere in its ring; such a
+    /// cut-off piece then went to a district around it where that district's rules allow.
     pub boxed_in: bool,
     /// Each rule's result, in the order the specification lists them.
     pub rules: Vec<RuleResult>,
@@ -129,6 +130,7 @@ pub(super) fn lay_out(
             land_heights,
         };
         grow(&judge, &members, ring, &reach, &mut owner, &mut layouts);
+        merge_strays(&judge, &members, &reach, &mut owner, &mut layouts);
     }
     for (ward, district) in owner.iter().enumerate() {
         wards[ward].district =
@@ -172,7 +174,7 @@ fn town_wards(wards: &[Ward], core: Point, target: f64) -> Vec<usize> {
 }
 
 /// For every ward, the wards it shares a border with, found by a sweep over their bounds.
-fn neighbours(wards: &[Ward]) -> Vec<Vec<usize>> {
+pub(super) fn neighbours(wards: &[Ward]) -> Vec<Vec<usize>> {
     let west = |ward: &Ward| ward.shape.exterior().iter().map(|point| point.x).min();
     let east = |ward: &Ward| ward.shape.exterior().iter().map(|point| point.x).max();
     let mut by_west: Vec<usize> = (0..wards.len()).collect();
@@ -214,7 +216,7 @@ fn land_heights(wards: &[Ward], places: &[Place]) -> (f64, f64) {
 
 /// Every land ward's land neighbours, together with the land wards on the far bank of a river
 /// ward it borders, so a district can grow across a river as a town does over its bridges.
-fn across_rivers(wards: &[Ward], neighbours: &[Vec<usize>]) -> Vec<Vec<usize>> {
+pub(super) fn across_rivers(wards: &[Ward], neighbours: &[Vec<usize>]) -> Vec<Vec<usize>> {
     neighbours
         .iter()
         .map(|near| {
@@ -617,6 +619,112 @@ fn grow(
             None => layout.stuck = true,
         }
     }
+}
+
+/// Gives every piece of a district that is cut off from its seed's piece to the district of the
+/// same ring it shares the longest border with, ties to the earlier district in the file, when
+/// that district's hard rules allow every ward of the piece; a piece no district may take stays
+/// (ADR-081, Jeffrey at stage 6). A river crossing counts as connected.
+fn merge_strays(
+    judge: &Judge,
+    members: &[usize],
+    neighbours: &[Vec<usize>],
+    owner: &mut [Option<usize>],
+    layouts: &mut BTreeMap<usize, Layout>,
+) {
+    loop {
+        let found = members.iter().find_map(|&from| {
+            pieces(from, &layouts[&from], neighbours, owner)
+                .into_iter()
+                .skip(1)
+                .find_map(|piece| {
+                    taker(judge, &piece, from, members, neighbours, owner, layouts)
+                        .map(|to| (piece, from, to))
+                })
+        });
+        let Some((piece, from, to)) = found else {
+            break;
+        };
+        let moved: f64 = piece.iter().map(|&ward| area(&judge.wards[ward])).sum();
+        for &ward in &piece {
+            owner[ward] = Some(to);
+        }
+        if let Some(layout) = layouts.get_mut(&from) {
+            layout.wards.retain(|ward| !piece.contains(ward));
+            layout.area -= moved;
+        }
+        if let Some(layout) = layouts.get_mut(&to) {
+            layout.wards.extend(&piece);
+            layout.area += moved;
+        }
+    }
+}
+
+/// The connected pieces of a district's wards, the piece holding its seed first.
+fn pieces(
+    district: usize,
+    layout: &Layout,
+    neighbours: &[Vec<usize>],
+    owner: &[Option<usize>],
+) -> Vec<Vec<usize>> {
+    let mut seen = BTreeSet::new();
+    let mut found = Vec::new();
+    for start in layout.seed.into_iter().chain(layout.wards.iter().copied()) {
+        if !seen.insert(start) {
+            continue;
+        }
+        let mut piece = vec![start];
+        let mut next = 0;
+        while let Some(&ward) = piece.get(next) {
+            next += 1;
+            for &other in &neighbours[ward] {
+                if owner[other] == Some(district) && seen.insert(other) {
+                    piece.push(other);
+                }
+            }
+        }
+        found.push(piece);
+    }
+    found
+}
+
+/// The district of the ring that takes a stray piece, if any may.
+fn taker(
+    judge: &Judge,
+    piece: &[usize],
+    from: usize,
+    members: &[usize],
+    neighbours: &[Vec<usize>],
+    owner: &[Option<usize>],
+    layouts: &BTreeMap<usize, Layout>,
+) -> Option<usize> {
+    let mut borders: BTreeMap<usize, f64> = BTreeMap::new();
+    for &ward in piece {
+        for &other in &neighbours[ward] {
+            if let Some(district) = owner[other].filter(|&district| district != from) {
+                *borders.entry(district).or_default() += geometry::shared_border_metres(
+                    &judge.wards[ward].shape,
+                    &judge.wards[other].shape,
+                );
+            }
+        }
+    }
+    let position = |district: usize| members.iter().position(|&member| member == district);
+    borders
+        .into_iter()
+        .filter(|&(district, _)| position(district).is_some())
+        .filter(|&(district, _)| {
+            piece
+                .iter()
+                .all(|&ward| judge.score(district, ward, layouts).is_some())
+        })
+        .max_by(|first, second| {
+            first
+                .1
+                .total_cmp(&second.1)
+                .then_with(|| position(second.0).cmp(&position(first.0)))
+        })
+        .map(|(district, _)| district)
 }
 
 fn explained(
