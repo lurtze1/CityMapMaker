@@ -2751,6 +2751,12 @@ river crossing and a river mouth on the shore are crossed in a straight line, as
 between York's Lendal and Barker towers. Rejected by Jeffrey: 2 leave the rounded cap the
 closing leaves at a river mouth; 3 a wider closing, which fills every other notch too. Open for
 later in a deepen issue: how a wall meets water in more detail (towers, chains, water gates).
+River mouths (Jeffrey, slice c stage 6): option 1, corner to corner. Points on a river band's
+edge and away from other water are dropped while the straight segment between their neighbours
+stays over land and water and cuts no more than `GRAZE_METRES` (0.5 m, the rounding of the
+closing) into the wall's wards, so the wall crosses a river mouth from the shore corner of one
+bank to the shore corner of the other. Rejected by Jeffrey: 2 an opening at the mouth; 3 moving
+the peak the first straight segment left to #322.
 Gates on a shared stretch (Jeffrey, slice c): option 1, one gate. Where a road crosses a stretch
 that a wall shares with a wall it encloses, the enclosing wall owns the gate and the inner wall
 has none there, as ADR-063 treats a shared stretch as one wall. Rejected by Jeffrey: 2 a gate

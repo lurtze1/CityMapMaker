@@ -107,6 +107,9 @@ pub(super) fn lay_out(
         .map(|ward| &ward.shape)
         .collect();
     let water = Area::from_polygons(&water);
+    let rivers = site.rivers.iter().fold(Area::empty(), |rivers, river| {
+        rivers.union(&Area::widened(&river.course, river.width_metres.get()))
+    });
     let widest_river = site
         .rivers
         .iter()
@@ -121,8 +124,11 @@ pub(super) fn lay_out(
                 .into_iter()
                 .map(|ward| &wards[ward].shape)
                 .collect();
-            let rings = Area::from_polygons(&shapes)
-                .straight_across(&geometry::outline(&shapes, widest_river));
+            let rings = Area::from_polygons(&shapes).straight_across(
+                &geometry::outline(&shapes, widest_river),
+                &rivers,
+                &water,
+            );
             let lines = match wall.along_water {
                 AlongWater::Wall => rings,
                 AlongWater::Open => water.parts_outside(&rings),
