@@ -5,10 +5,7 @@
 
 mod districts;
 
-pub use districts::{
-    DistrictLayout, Outcome, RuleResult, TOWN_AREA_EXPONENT, TOWN_AREA_FACTOR_HECTARES,
-    town_area_square_metres,
-};
+pub use districts::{DistrictLayout, Outcome, RuleResult, town_area_square_metres};
 
 use serde::Serialize;
 

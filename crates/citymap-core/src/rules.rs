@@ -50,7 +50,7 @@ pub struct Surroundings<'a> {
 }
 
 /// What is known about the candidate place itself.
-#[derive(Clone, Copy, Debug)]
+#[derive(Debug)]
 pub struct Place {
     /// Where the place lies.
     pub position: Point,
