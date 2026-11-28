@@ -835,7 +835,7 @@ mod tests {
 
     #[test]
     fn every_gate_gets_a_mark() {
-        let city = walled([WallKind::Stone, WallKind::Razed]);
+        let city = walled([WallKind::Stone, WallKind::Palisade]);
         assert_ne!(city.layout.gates.len(), 0);
         let text = render_svg(&city, &Style::default());
         let gates = &text[text.find(r#"<g id="gates">"#).expect("drawn")..];

@@ -129,7 +129,7 @@ pub(super) fn lay_out(
         .collect();
     let mut gates = Vec::new();
     let mut failures = Vec::new();
-    for layout in &walls {
+    for layout in walls.iter().filter(|wall| wall.kind != WallKind::Razed) {
         for (road, course) in specification.roads.iter().filter_map(|road| {
             let identifier = Identifier::new(IdentifierKind::Road, &[], &[&road.identifier]);
             site.roads

@@ -1063,6 +1063,14 @@ mod tests {
     }
 
     #[test]
+    fn a_razed_wall_gets_no_gates() {
+        let mut specification = walled_town(1);
+        assert_ne!(gates_in(&layout_of(&specification), "outer_wall").len(), 0);
+        specification.defences.walls[0].kind = WallKind::Razed;
+        assert_eq!(gates_in(&layout_of(&specification), "outer_wall").len(), 0);
+    }
+
+    #[test]
     fn a_road_without_a_course_before_it_leaves_the_gate_names_alone() {
         let mut specification = walled_town(1);
         let mut to_place = specification.roads[0].clone();
