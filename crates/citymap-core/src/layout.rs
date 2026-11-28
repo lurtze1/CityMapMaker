@@ -1063,6 +1063,21 @@ mod tests {
     }
 
     #[test]
+    fn a_road_without_a_course_before_it_leaves_the_gate_names_alone() {
+        let mut specification = walled_town(1);
+        let mut to_place = specification.roads[0].clone();
+        to_place.identifier = "mill_lane".to_string();
+        to_place.ends[1] = RoadEnd::Place("mill".to_string());
+        specification.roads.insert(0, to_place);
+        let layout = layout_of(&specification);
+        let names: Vec<&str> = gates_in(&layout, "outer_wall")
+            .iter()
+            .map(|gate| gate.name.as_str())
+            .collect();
+        assert_eq!(names, ["high_road.outer_wall.1", "high_road.outer_wall.2"]);
+    }
+
+    #[test]
     fn a_listed_gate_takes_the_crossing_nearest_its_end() {
         let unlisted = layout_of(&walled_town(1));
         let mut specification = walled_town(1);

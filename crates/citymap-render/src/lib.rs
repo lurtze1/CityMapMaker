@@ -98,6 +98,8 @@ pub struct Style {
     pub gate_colour: String,
     /// The diameter of a gate's mark; default 14 m.
     pub gate_size: Length,
+    /// The width of a gate mark's outline; default 2 m.
+    pub gate_line_width: Length,
 }
 
 impl Default for Style {
@@ -139,6 +141,7 @@ impl Default for Style {
             razed_wall_width: Length::new(4.0).expect("4 m is a valid length"),
             gate_colour: "#4a3b2e".to_string(),
             gate_size: Length::new(14.0).expect("14 m is a valid length"),
+            gate_line_width: Length::new(2.0).expect("2 m is a valid length"),
         }
     }
 }
@@ -292,7 +295,7 @@ fn defence_groups(model: &CityModel, style: &Style) -> (Group, Group) {
                 &Paint {
                     fill: &style.land_colour,
                     stroke: &style.gate_colour,
-                    stroke_width: style.stone_wall_width.get() / 3.0,
+                    stroke_width: style.gate_line_width.get(),
                 },
             )
         });

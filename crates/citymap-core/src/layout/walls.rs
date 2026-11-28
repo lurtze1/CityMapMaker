@@ -59,6 +59,13 @@ pub enum GateFailure {
         /// Its wall.
         wall: String,
     },
+    /// Another listed gate already took the crossing this gate picks.
+    SameCrossing {
+        /// The listed gate left without a place.
+        gate: String,
+        /// The listed gate that took the crossing first, in file order.
+        taken_by: String,
+    },
     /// The road crosses the wall more than once and the gate names no `end` to pick one.
     SeveralCrossings {
         /// The listed gate.
@@ -123,7 +130,13 @@ pub(super) fn lay_out(
     let mut gates = Vec::new();
     let mut failures = Vec::new();
     for layout in &walls {
-        for (road, course) in specification.roads.iter().zip(&site.roads) {
+        for (road, course) in specification.roads.iter().filter_map(|road| {
+            let identifier = Identifier::new(IdentifierKind::Road, &[], &[&road.identifier]);
+            site.roads
+                .iter()
+                .find(|course| course.identifier == identifier)
+                .map(|course| (road, course))
+        }) {
             let crossings = geometry::crossings_with(&course.course, &layout.lines);
             let names = gate_names(
                 &specification.defences.gates,
@@ -193,6 +206,7 @@ fn gate_names(
     count: usize,
     failures: &mut Vec<GateFailure>,
 ) -> Vec<String> {
+    let mut listed: Vec<Option<String>> = vec![None; count];
     let mut names: Vec<String> = (1..=count)
         .map(|number| {
             if count == 1 {
@@ -234,6 +248,14 @@ fn gate_names(
                 continue;
             }
         };
+        if let Some(taken_by) = &listed[chosen] {
+            failures.push(GateFailure::SameCrossing {
+                gate: gate.identifier.clone(),
+                taken_by: taken_by.clone(),
+            });
+            continue;
+        }
+        listed[chosen] = Some(gate.identifier.clone());
         names[chosen].clone_from(&gate.identifier);
     }
     names
@@ -290,6 +312,29 @@ mod tests {
                 gate: "lost_gate".to_string(),
                 road: "high_road".to_string(),
                 wall: "town_wall".to_string(),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_second_listed_gate_on_the_same_crossing_fails() {
+        let mut failures = Vec::new();
+        let names = gate_names(
+            &[
+                road_gate("west_gate", Some(RoadEnd::Region(CompassRegion::West))),
+                road_gate("east_gate", Some(RoadEnd::Region(CompassRegion::East))),
+            ],
+            &high_road(),
+            "town_wall",
+            1,
+            &mut failures,
+        );
+        assert_eq!(names, ["west_gate"]);
+        assert_eq!(
+            failures,
+            vec![GateFailure::SameCrossing {
+                gate: "east_gate".to_string(),
+                taken_by: "west_gate".to_string(),
             }]
         );
     }

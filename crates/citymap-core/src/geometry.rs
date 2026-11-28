@@ -153,13 +153,12 @@ pub fn crossings_with(road: &Polyline, lines: &[Polyline]) -> Vec<Point> {
     let mut found: Vec<(usize, f64, Point)> = lines
         .iter()
         .flat_map(|line| crossings_along(road, line))
-        .map(|crossing| {
+        .filter_map(|crossing| {
             let index = segments
                 .iter()
-                .position(|segment| *segment == crossing.road_segment)
-                .unwrap_or(0);
+                .position(|segment| *segment == crossing.road_segment)?;
             let along = squared_distance(crossing.road_segment.0, crossing.position);
-            (index, along, crossing.position)
+            Some((index, along, crossing.position))
         })
         .collect();
     found.sort_by(|first, second| first.0.cmp(&second.0).then(first.1.total_cmp(&second.1)));

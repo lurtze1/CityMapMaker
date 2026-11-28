@@ -3,8 +3,9 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use citymap_core::identifier::{Identifier, IdentifierKind};
 use citymap_core::layout::{DistrictLayout, GateFailure, Outcome};
-use citymap_core::model;
+use citymap_core::model::{self, CityModel};
 use citymap_core::town_core::CoreNotice;
 use citymap_render::{Style, render_png, render_svg};
 use citymap_specification::specification::{GateKind, RoadEnd, Seed, Specification};
@@ -78,7 +79,7 @@ pub fn generate(arguments: &GenerateArguments) -> Result<Generated, CommandLineE
         warnings: warnings
             .into_iter()
             .chain(district_warnings)
-            .chain(defence_warnings(&specification))
+            .chain(defence_warnings(&specification, &model))
             .collect(),
         failures: district_failures
             .into_iter()
@@ -143,8 +144,12 @@ pub struct Generated {
 }
 
 /// The defences of the specification that pass 1 of S1 does not place yet: a separate ring's
-/// gap, posterns, water gates and the citadel (ADR-081, H3 and K1).
-fn defence_warnings(specification: &Specification) -> impl Iterator<Item = String> + '_ {
+/// gap, posterns, water gates, the citadel, and road gates on a road without a course (ADR-081,
+/// H3 and K1).
+fn defence_warnings<'a>(
+    specification: &'a Specification,
+    model: &'a CityModel,
+) -> impl Iterator<Item = String> + 'a {
     let defences = &specification.defences;
     let rings = defences
         .walls
@@ -158,8 +163,21 @@ fn defence_warnings(specification: &Specification) -> impl Iterator<Item = Strin
             )
         });
     let gates = defences.gates.iter().filter_map(|gate| {
-        let kind = match gate.kind {
-            GateKind::RoadGate { .. } => return None,
+        let kind = match &gate.kind {
+            GateKind::RoadGate { road, .. } => {
+                let course = Identifier::new(IdentifierKind::Road, &[], &[road]);
+                let laid = model
+                    .site
+                    .roads
+                    .iter()
+                    .any(|laid| laid.identifier == course);
+                return (!laid).then(|| {
+                    format!(
+                        "gate `{}` is not placed yet: its road `{road}` has no course yet",
+                        gate.identifier
+                    )
+                });
+            }
             GateKind::Postern { .. } => "postern",
             GateKind::WaterGate { .. } => "water gate",
         };
@@ -182,6 +200,9 @@ fn gate_failure(failure: &GateFailure) -> String {
     match failure {
         GateFailure::NoCrossing { gate, road, wall } => {
             format!("gate `{gate}`: road `{road}` never crosses wall `{wall}`")
+        }
+        GateFailure::SameCrossing { gate, taken_by } => {
+            format!("gate `{gate}` picks the same crossing as gate `{taken_by}`")
         }
         GateFailure::SeveralCrossings {
             gate,
