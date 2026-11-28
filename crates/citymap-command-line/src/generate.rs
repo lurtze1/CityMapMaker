@@ -95,7 +95,8 @@ fn district_messages(districts: &[DistrictLayout]) -> (Vec<String>, Vec<String>)
         }
         if district.boxed_in {
             warnings.push(format!(
-                "district `{name}` ran out of neighbouring wards before reaching its share; \n                 the wards it took elsewhere went to the districts around them where their rules allow"
+                "district `{name}` ran out of neighbouring wards before reaching its share; the \
+                 wards it took elsewhere went to the districts around them where their rules allow"
             ));
         }
         for result in &district.rules {
