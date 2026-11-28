@@ -1263,6 +1263,23 @@ mod tests {
         }
 
         #[test]
+        fn nested_walls_sharing_a_stretch_get_one_gate_there(seed in any::<u64>()) {
+            let specification = walled_town(seed);
+            let layout = run(&specification, &site::run(&specification));
+            for (number, gate) in layout.gates.iter().enumerate() {
+                for other in &layout.gates[number + 1..] {
+                    prop_assert!(
+                        gate.road != other.road
+                            || geometry::squared_centimetres(gate.position, other.position) > 4,
+                        "{} and {} share one opening",
+                        gate.name,
+                        other.name
+                    );
+                }
+            }
+        }
+
+        #[test]
         fn every_cell_site_lies_in_the_middle_of_its_cell(seed in any::<u64>()) {
             let layout = layout_of(&specification(seed));
             for ward in &layout.wards {

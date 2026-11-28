@@ -156,6 +156,11 @@ pub(super) fn lay_out(
             }
         }
     }
+    let gates = gates
+        .iter()
+        .filter(|gate| !shared_with_outer_wall(specification, &walls, &gates, gate))
+        .cloned()
+        .collect();
     Defences {
         walls,
         gates,
@@ -169,8 +174,18 @@ fn area_wards(
     wall: &Wall,
     wall_rings: &[(String, Vec<usize>)],
 ) -> Vec<usize> {
+    let inside = walls_inside(specification, &wall.identifier);
+    wall_rings
+        .iter()
+        .filter(|(name, _)| inside.contains(name))
+        .flat_map(|(_, wards)| wards.iter().copied())
+        .collect()
+}
+
+/// `wall` and every wall it encloses, directly or through another wall.
+fn walls_inside(specification: &Specification, wall: &str) -> Vec<String> {
     let walls = &specification.defences.walls;
-    let mut inside = vec![wall.identifier.clone()];
+    let mut inside = vec![wall.to_string()];
     let mut next = 0;
     while let Some(current) = inside.get(next).cloned() {
         next += 1;
@@ -185,11 +200,37 @@ fn area_wards(
             }
         }
     }
-    wall_rings
-        .iter()
-        .filter(|(name, _)| inside.contains(name))
-        .flat_map(|(_, wards)| wards.iter().copied())
-        .collect()
+    inside
+}
+
+/// Whether `gate` stands where a wall enclosing its own wall has a gate on the same road: the
+/// two walls share that stretch, and the outer wall owns the one opening (Jeffrey in slice c,
+/// after ADR-063).
+fn shared_with_outer_wall(
+    specification: &Specification,
+    walls: &[WallLayout],
+    gates: &[GateLayout],
+    gate: &GateLayout,
+) -> bool {
+    let name_of = |identifier: Identifier| {
+        walls
+            .iter()
+            .find(|wall| wall.identifier == identifier)
+            .map(|wall| wall.name.as_str())
+    };
+    let Some(own_wall) = name_of(gate.wall) else {
+        return false;
+    };
+    gates.iter().any(|other| {
+        other.wall != gate.wall
+            && other.road == gate.road
+            && geometry::squared_centimetres(other.position, gate.position) <= 4
+            && name_of(other.wall).is_some_and(|outer| {
+                walls_inside(specification, outer)
+                    .iter()
+                    .any(|inner| inner == own_wall)
+            })
+    })
 }
 
 /// The name of each of the `count` places where `road` crosses `wall`, in order along the road:

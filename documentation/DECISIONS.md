@@ -2745,6 +2745,10 @@ Paris (the Seine). Rejected by Jeffrey: 2 a wall along each bank (Frankfurt's Ma
 a choice per wall), 3 crossing or bank walls by river width. Rejected by Claude while building:
 adding the whole river wards between two banks, because a river ward runs to the next cell
 border and drew the wall up the river to the map edge.
+Gates on a shared stretch (Jeffrey, slice c): option 1, one gate. Where a road crosses a stretch
+that a wall shares with a wall it encloses, the enclosing wall owns the gate and the inner wall
+has none there, as ADR-063 treats a shared stretch as one wall. Rejected by Jeffrey: 2 a gate
+per wall, two names for one opening.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 
