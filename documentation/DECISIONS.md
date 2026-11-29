@@ -255,6 +255,8 @@ with no features turned on, because every `geo` item the facade calls compiles w
 The facade is the module `citymap-core::geometry` (full word, ADR-035), and only
 `geometry.rs` imports `geo`; its module doc lists every `geo` function and type it calls.
 Closes #73.
+Added 2026-11-27 (Jeffrey, ADR-081 B1): `geo` gets its `spade` feature for Voronoi; `spade`
+comes in at the version `geo` selects (MIT OR Apache-2.0, tested in the spike).
 
 ## ADR-021 Spec schema version 1 (2026-10-20)
 
@@ -2656,6 +2658,173 @@ swap them.
 Consequences: REQUIREMENTS.md §3 gains G0, §4 changes the naming and regional non-goals, F2b
 gains outlandish cities; ARCHITECTURE.md §9 gains milestones 11 and 12 and the blocks-nothing
 check.
+
+## ADR-081 S1 in pass 1: wards, districts, walls and gates (2026-11-27)
+
+Context: milestone 3, pass 1 (#303), picked up with a full grill; slices #315 (wards), #316
+(town and districts) and #317 (walls and gates) in one stack. Jeffrey answered one question at
+a time; each answer below names the options he rejected.
+Decision (Jeffrey):
+- A1 `presets.cell_size_metres`, default 100 m (about one ward of one hectare), allowed 10 to
+  1,000 m (Claude's range, accepted with the plan); the grid never moves when another field
+  changes, and run time can be tried by changing it. Rejected: A2 derived from the
+  population (every cell moves when it changes), A3 derived from the site's size.
+- B1 ward shapes by `geo`'s Voronoi behind the facade, which turns on `geo`'s `spade` feature
+  (an ADR-020 change, approved with the plan). Rejected: B2 our own per-cell Voronoi.
+- R (during the build): the locality test showed that `geo`'s Voronoi over the whole site
+  moves wards far from a new pin by up to 1 cm (rounding noise of one global computation),
+  and that a ward's border depends on sites two cells away. Jeffrey kept B1 (R3): the test
+  allows 1 cm outside the changed patch, and REQUIREMENTS.md G4 says so; reason: it sits behind
+  the facade and can be swapped; a swap moves every ward once. Rejected: R1 our own per-ward
+  Voronoi from the sites of the two rings around it (exact locality, identical on every
+  platform), R2 `geo` per ward from those sites. And R2-1: the changed patch of S1 is the cell
+  and two rings around it (5 by 5 cells). Rejected: R2-2 keeping one ring by halving the
+  default cell to 50 m.
+- C4 (Jeffrey's own option) a ward is cut along the shoreline and both parts are kept, a land
+  ward and a sea ward. Rejected: C1 whole wards marked by their site, C2 the sea part removed,
+  C3 sea wards dropped. Districts take land wards only in pass 1; amphibious districts are
+  #314.
+- D2 wards are cut along both banks of a river, with river wards between; the river is its
+  course widened to its width. Rejected: D1 rivers ignored, D3 a cut along the centre line.
+- E1 town area in hectares = 0.1194 x population^0.714 (density research), a pass 1
+  placeholder. Rejected: E2 a fixed area per person, E3 from the districts' weights.
+- F1 the town is the land wards whose sites lie nearest the core. Rejected for pass 1: F2
+  growth outward by cost (deepen list), F3 districts claiming wards directly.
+- G2 each district seeds at its best free ward and districts grow in turns into neighbouring
+  wards. Rejected: G1 one district at a time, G3 all ward and district pairs at once.
+- H3 every wall is the outline of its wards, shared stretches drawn once; `separate_ring`
+  warns until pass 2. Rejected: H1 every wall with its gap, H2 only the outermost wall.
+- I1 wall areas first, as successive rings around the core (research #207: 8 of 21 towns grew
+  in successive rings; Paris, Cologne, Moscow), then districts grow inside their wall's area;
+  walls larger than the town and towns mostly outside their wall go on the deepen list.
+  Rejected: I2 districts first and walls from the result, I3 wall-mates growing as a block.
+- J1 an unlisted gate is `<road>.<wall>`, `.<n>` along the road. Rejected: J2 by compass
+  word, J3 a hash only.
+- K1 road gates only in pass 1; posterns, water gates and the citadel warn. Rejected: K2 also
+  posterns and water gates, K3 everything.
+- L3 the explanation of each district (seed, share, each rule's result) is model data now,
+  and an `explain` command comes in milestone 4. Rejected: L1 data only, L2 the command now.
+- M2 a pinned object's centre replaces its cell's site; several pins in one cell give one
+  ward each. Rejected: M1 the pin added next to the site, M3 the site pushed away.
+- N3 `Style.district_shading`, default on. Rejected: N1 always shaded, N2 never shaded.
+- O1 districts are ordered by their rules that point at other districts; a rule at an unpinned
+  landmark, open space or crossing is skipped with a warning; #50 moves to milestone 4.
+  Rejected: O2 the full #50 order now, O3 file order.
+- P1 the cell's random stream is keyed `("macro", ground, cell)`, like ADR-076 M1. Rejected:
+  P2 `("macro", cell)`.
+- Q1 three slices in one stack. Rejected: Q2 two slices, Q3 one PR.
+Rejected by Jeffrey: the options named under each answer above.
+Build details (Claude): a cell's own site lands in the middle 70 % of the cell
+(`layout::SITE_SPREAD`), so the sites of two full neighbouring cells stay 30 % of a cell apart
+(ADR-020's minimum spacing; less next to a short last cell, and a pin may lie anywhere); the
+grid is counted in whole centimetres, so an exact multiple never gains a phantom cell; a ward
+or cut piece under 1 m² is dropped as a sliver (`SMALLEST_PIECE_SQUARE_METRES`); a pin whose
+centre equals an earlier pin's shares its ward, and S2 reports the overlap (F7); sites on one
+line get strips of the square by our own arithmetic, because `geo` gives no cells for
+collinear sites.
+Stage 6 of #315 (Jeffrey): ward borders are drawn in neutral grey (`#9a9a9a`) so they differ
+from the brown contours. Rejected by Jeffrey: dashed ward lines; fainter contours. An
+interactive viewer that turns layers on and off is future idea #318. A land ward smaller
+than a quarter of a cell (`layout::SMALL_WARD_SHARE`; 19 in Truro) is a sliver of the shore
+or a bank and joins the land ward it shares the longest border with; a ward holding its own
+pin stays. Rejected by Jeffrey: leaving slivers; dropping them (land without a ward). The
+join grows both shapes by 1 cm and shrinks them back, because cuts made ward by ward round
+differently, so the locality tolerance is 2 cm. Land wards are also cut along every cliff
+line, so no ward, district or wall straddles a cliff, and a sliver never joins across one
+(Jeffrey at stage 6; rejected by Jeffrey: leaving cliffs to the deepen list). A sliver a cliff
+cuts off joins its neighbour on the same side, which makes wards along a cliff bigger and less
+regular; Jeffrey kept that for pass 1 (rejected: a lower threshold; moving points off the cliff
+now). Moving points off cliffs, and wards that follow roads and terrain, go on milestone 3's
+deepen list.
+Slice b, #316 (Claude, building E1, F1, G2, I1, L3, N3, O1): the town is the land wards nearest
+the core until their area reaches 0.1194 x population^0.714 ha (`TOWN_AREA_FACTOR_HECTARES`,
+`TOWN_AREA_EXPONENT`); walls take successive rings of that list by the weight of their own
+districts, walls side by side in file order, a district listed under nested walls belonging to
+the innermost, and the outermost wall's ring taking the rest when every district is walled; in
+each ring the districts seed at their best free ward in dependency order, then the district
+with the smallest filled share takes its best free neighbouring ward (a land ward across one
+river ward counts as neighbouring, as a town grows over its bridges), or its best free ward
+elsewhere in the ring (boxed in, a warning); a ward a hard rule rejects is never taken, not
+even as a seed, so a ring can keep wards without a district and a district can get none. Rules are
+judged met or unmet on a ward (#49 decides grading): compass regions from the core, with the
+slice compared by cosine; `near` and `far_from` from the ward's site to a district's ward
+sites, a road's or river's course, a pinned centre or the core; `on_water` when the ward
+borders a sea or river ward; high and low ground as the top and bottom quarter of the
+land's height range (the land wards' sites, so the sea floor does not count;
+`rules::HIGH_OR_LOW_GROUND_SHARE`). `inside_walls`, `in_district` and `min_spacing` are judged
+from milestone 4, and a rule pointing at an unpinned object, or at a district in a ring
+farther out, is skipped with a warning. Each district's explanation gives every rule's result
+on its seed ward at the moment the seed was taken, and the share of its final wards that meet
+it. Rules are a `match` over the closed `Rule` enum (`rules::judge`); the evaluator trait and
+registry of ARCHITECTURE.md §6 arrive with rule packs in milestone 8. The command line prints unmet soft rules, skipped rules and boxed-in districts
+as warnings, and an unmet hard rule or a district without a ward as an error with exit code 3,
+after writing the map. District locality (Jeffrey, during the build): a pin in Truro's town
+moved 6 wards' districts farther than 250 m from it, because rings and growth are town-wide;
+G4 covers ward shapes, and districts become keepable by writing them back (#320). Rejected by
+Jeffrey: writing districts back now; assigning wards to the nearest weighted seed (a power
+diagram).
+District colours (Jeffrey, stage 6: every district a unique colour): district `i` of `n` gets
+hue i x 360 / n at `Style.district_saturation_percent` and `district_lightness_percent`.
+Rejected by Claude: a fixed palette, which repeats past its length and had near-equal tans and
+greens.
+Whole districts (Jeffrey, stage 6, option 1): after growth, every piece of a district cut off
+from its seed's piece goes to the district of the same ring it shares the longest border with,
+ties to the earlier district in the file, when that district's hard rules allow every ward of
+the piece; a river crossing counts as connected, and a piece no district may take stays.
+Districts drift from their share, shown as area against share. Rejected by Jeffrey: stopping
+growth when boxed in (Watabou's districts vary in size this way), falling back to the nearest
+free ward, and leaving it for the deepen list. Redistricting's recombination (GerryChain's
+ReCom), which keeps districts whole and balances sizes, is the reference for exact shares.
+Slice c, #317 (Claude, building H3, J1, K1): each wall is the outer ring of the land wards of
+its own ring and the rings of the walls it encloses, holes counted as inside; the land grows by
+half the widest river plus 1 cm, joins and shrinks back (a morphological closing), so the wall
+crosses a river that runs through its area. `along_water: open` leaves out every stretch within
+2 cm of a sea or river ward, the river crossings included. A gate stands at every crossing of a
+road course and a wall line; a listed road gate takes the crossing nearest its `end`, or the
+only one; it fails with exit code 3 when the road never crosses the wall, or crosses it more
+than once without `end` (ADR-064). Unlisted gates are `<road>.<wall>`, with `.<n>` from 1 along
+the road when there are several. `separate_ring`, posterns, water gates and the citadel print a
+warning. The renderer draws razed walls, then palisades, then stone walls, so the stronger kind
+covers a shared stretch, and a gate as a ring filled with the land colour.
+Rivers through walls (Jeffrey, slice c): option 1, a wall crosses a river that runs through its
+area, as at York (Lendal and Barker towers with a chain), Florence (the Arno) and Philip II's
+Paris (the Seine). Rejected by Jeffrey: 2 a wall along each bank (Frankfurt's Main front, later
+a choice per wall), 3 crossing or bank walls by river width. Rejected by Claude while building:
+adding the whole river wards between two banks, because a river ward runs to the next cell
+border and drew the wall up the river to the map edge.
+Walls across water (Jeffrey, slice c stage 6): option 1, straight across; every run of the
+closed outline farther than 2 cm from the wall's own wards becomes one straight segment, so a
+river crossing and a river mouth on the shore are crossed in a straight line, as the chain
+between York's Lendal and Barker towers. Rejected by Jeffrey: 2 leave the rounded cap the
+closing leaves at a river mouth; 3 a wider closing, which fills every other notch too. Open for
+later in a deepen issue: how a wall meets water in more detail (towers, chains, water gates).
+River mouths (Jeffrey, slice c stage 6): option 1, corner to corner. Points on a river band's
+edge and away from other water are dropped while the straight segment between their neighbours
+stays over land and water and cuts no more than `GRAZE_METRES` (0.5 m, the rounding of the
+closing) into the wall's wards, so the wall crosses a river mouth from the shore corner of one
+bank to the shore corner of the other. Rejected by Jeffrey: 2 an opening at the mouth; 3 moving
+the peak the first straight segment left to #322.
+Gates on a shared stretch (Jeffrey, slice c): option 1, one gate. Where a road crosses a stretch
+that a wall shares with a wall it encloses, the enclosing wall owns the gate and the inner wall
+has none there, as ADR-063 treats a shared stretch as one wall. Rejected by Jeffrey: 2 a gate
+per wall, two names for one opening.
+Gates in razed walls (Jeffrey, slice c): option 1, a razed wall has no gates; the road runs
+through the ruin. Rejected by Jeffrey: 2 gates in razed walls, marking where the old gates
+stood, because they look the same as working gates. A listed gate on a razed wall is a
+failure, exit code 3, like the other listed-gate failures of ADR-064. Rejected by Jeffrey: a
+warning that leaves the gate out.
+Roads along a jagged wall (Jeffrey, slice c): option 1, left to the milestone 3 deepen item
+"wards follow roads and terrain"; until then a road that runs along the cell-shaped edge of a
+wall's area crosses it several times and gets a gate at each crossing. Rejected by Jeffrey:
+2 merging gates closer than a set distance along the road, which hides the zigzag and changes
+the gate count; 3 smoothing the wall line, which puts wards outside their own wall.
+A lone district outside the walls (Jeffrey, slice c): it takes the leftover ring of town wards
+around the wall and can fall apart into pieces, because `merge_strays` has no other district
+in that ring to give them to. Left to the deepen issue, where a district outside the walls
+grows from its seed. Rejected by Jeffrey for now: keeping only the seed's piece, which leaves
+the town short of wards; growing from the seed in slice c, which brings deepen work forward.
+Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
+ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 
 ## Open decisions
 

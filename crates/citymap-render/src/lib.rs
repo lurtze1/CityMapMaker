@@ -6,9 +6,10 @@ mod raster;
 mod svg_document;
 
 use citymap_core::geometry::Point;
+use citymap_core::layout::{Cover, WallLayout, Ward};
 use citymap_core::model::CityModel;
 use citymap_core::terrain::{Contour, Terrain};
-use citymap_specification::specification::{Importance, RiverCrossingKind};
+use citymap_specification::specification::{Importance, RiverCrossingKind, WallKind};
 use citymap_specification::units::{Length, SignedLength};
 
 pub use crate::raster::RasterError;
@@ -65,6 +66,40 @@ pub struct Style {
     pub shoreline_colour: String,
     /// The width of the shoreline; default 2 m.
     pub shoreline_width: Length,
+    /// The borders of land wards; default `#9a9a9a`, neutral grey, so they differ from the brown
+    /// contours (ADR-081, Jeffrey at stage 6).
+    pub ward_colour: String,
+    /// The width of a ward border; default 1 m.
+    pub ward_width: Length,
+    /// Whether each district's wards are filled in its own colour; default on (ADR-081, N3).
+    /// Tier T1 judges the map with it off, tier T2 with it on.
+    pub district_shading: bool,
+    /// The saturation of the district fills, in percent; default 45. Each district gets its own
+    /// hue, spread evenly around the colour wheel, so no two districts share a fill (Jeffrey,
+    /// slice b stage 6).
+    pub district_saturation_percent: f64,
+    /// The lightness of the district fills, in percent; default 75.
+    pub district_lightness_percent: f64,
+    /// Stone walls; default `#4a3b2e`, dark brown. Where walls share a stretch, the stronger
+    /// kind is drawn on top: stone over palisade over razed (ADR-063).
+    pub stone_wall_colour: String,
+    /// The width of a stone wall; default 6 m.
+    pub stone_wall_width: Length,
+    /// Palisades; default `#8b5a2b`, timber brown.
+    pub palisade_colour: String,
+    /// The width of a palisade; default 4 m.
+    pub palisade_width: Length,
+    /// The line of a razed wall; default `#b9a98f`, faded stone.
+    pub razed_wall_colour: String,
+    /// The width of a razed wall's line; default 4 m.
+    pub razed_wall_width: Length,
+    /// The outline of a gate's mark; default `#4a3b2e`, dark brown. The mark is filled in
+    /// `land_colour`, an opening in the wall.
+    pub gate_colour: String,
+    /// The diameter of a gate's mark; default 14 m.
+    pub gate_size: Length,
+    /// The width of a gate mark's outline; default 2 m.
+    pub gate_line_width: Length,
 }
 
 impl Default for Style {
@@ -93,11 +128,34 @@ impl Default for Style {
             cliff_tick_length: Length::new(10.0).expect("10 m is a valid length"),
             shoreline_colour: "#3f6f94".to_string(),
             shoreline_width: Length::new(2.0).expect("2 m is a valid length"),
+            ward_colour: "#9a9a9a".to_string(),
+            ward_width: Length::new(1.0).expect("1 m is a valid length"),
+            district_shading: true,
+            district_saturation_percent: 45.0,
+            district_lightness_percent: 75.0,
+            stone_wall_colour: "#4a3b2e".to_string(),
+            stone_wall_width: Length::new(6.0).expect("6 m is a valid length"),
+            palisade_colour: "#8b5a2b".to_string(),
+            palisade_width: Length::new(4.0).expect("4 m is a valid length"),
+            razed_wall_colour: "#b9a98f".to_string(),
+            razed_wall_width: Length::new(4.0).expect("4 m is a valid length"),
+            gate_colour: "#4a3b2e".to_string(),
+            gate_size: Length::new(14.0).expect("14 m is a valid length"),
+            gate_line_width: Length::new(2.0).expect("2 m is a valid length"),
         }
     }
 }
 
 impl Style {
+    /// The colour and width a wall of this kind is drawn with.
+    pub fn wall_stroke(&self, kind: WallKind) -> (&str, Length) {
+        match kind {
+            WallKind::Stone => (&self.stone_wall_colour, self.stone_wall_width),
+            WallKind::Palisade => (&self.palisade_colour, self.palisade_width),
+            WallKind::Razed => (&self.razed_wall_colour, self.razed_wall_width),
+        }
+    }
+
     /// The width a road of this importance is drawn with.
     pub fn road_width(&self, importance: Importance) -> Length {
         match importance {
@@ -108,8 +166,8 @@ impl Style {
 }
 
 /// The SVG text of `model` drawn in `style`: groups `terrain` (land, sea, contour lines,
-/// cliffs, shoreline), `water`, `roads`, `crossings`, `core` and `frame`, in that order; every
-/// model object carries its identifier as `id`.
+/// cliffs, shoreline), `wards`, `water`, `walls`, `roads`, `crossings`, `gates`, `core` and
+/// `frame`, in that order; every model object carries its identifier as `id`.
 pub fn render_svg(model: &CityModel, style: &Style) -> String {
     render_svg_with_contours(model, style, &contours_of(model, style))
 }
@@ -120,6 +178,7 @@ pub fn render_svg_with_contours(model: &CityModel, style: &Style, contours: &[Co
     let extent = model.site.extent_metres.get();
     let border = style.border_width.get();
     let terrain = terrain_group(model, style, contours);
+    let wards = ward_group(model, style);
     let mut water = Group::new("water");
     for river in &model.site.rivers {
         water = water.polyline(
@@ -160,6 +219,7 @@ pub fn render_svg_with_contours(model: &CityModel, style: &Style, contours: &[Co
             },
         );
     }
+    let (walls, gates) = defence_groups(model, style);
     let core = &model.site.core;
     let core_group = Group::new("core").circle(
         &core.identifier.to_string(),
@@ -185,12 +245,125 @@ pub fn render_svg_with_contours(model: &CityModel, style: &Style, contours: &[Co
     );
     Document::new(extent, extent)
         .group(terrain)
+        .group(wards)
         .group(water)
+        .group(walls)
         .group(roads)
         .group(crossings)
+        .group(gates)
         .group(core_group)
         .group(frame)
         .into_text()
+}
+
+/// The walls, razed first and stone last so the stronger kind covers a shared stretch, and a
+/// mark at every gate.
+fn defence_groups(model: &CityModel, style: &Style) -> (Group, Group) {
+    let extent = model.site.extent_metres.get();
+    let strength = |kind: WallKind| match kind {
+        WallKind::Razed => 0,
+        WallKind::Palisade => 1,
+        WallKind::Stone => 2,
+    };
+    let mut walls: Vec<&WallLayout> = model.layout.walls.iter().collect();
+    walls.sort_by_key(|wall| strength(wall.kind));
+    let mut wall_group = Group::new("walls");
+    for wall in walls {
+        let (colour, width) = style.wall_stroke(wall.kind);
+        for (number, line) in wall.lines.iter().enumerate() {
+            wall_group = wall_group.polyline(
+                &format!("{}-{number}", wall.identifier),
+                &flipped(line.points(), extent),
+                &Paint {
+                    fill: "none",
+                    stroke: colour,
+                    stroke_width: width.get(),
+                },
+            );
+        }
+    }
+    let gate_group = model
+        .layout
+        .gates
+        .iter()
+        .fold(Group::new("gates"), |group, gate| {
+            group.circle(
+                &gate.identifier.to_string(),
+                gate.position.x.get(),
+                extent - gate.position.y.get(),
+                style.gate_size.get() / 2.0,
+                &Paint {
+                    fill: &style.land_colour,
+                    stroke: &style.gate_colour,
+                    stroke_width: style.gate_line_width.get(),
+                },
+            )
+        });
+    (wall_group, gate_group)
+}
+
+/// The fill of district `index` of `count`: hue `index` × 360° / `count`, at the style's
+/// saturation and lightness, as `#rrggbb`.
+fn district_fill(index: usize, count: usize, style: &Style) -> String {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "district counts are far below 2^52"
+    )]
+    let hue = index as f64 * 360.0 / count as f64;
+    let saturation = style.district_saturation_percent / 100.0;
+    let lightness = style.district_lightness_percent / 100.0;
+    let chroma = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
+    let second = chroma * (1.0 - ((hue / 60.0) % 2.0 - 1.0).abs());
+    let (red, green, blue) = match hue {
+        hue if hue < 60.0 => (chroma, second, 0.0),
+        hue if hue < 120.0 => (second, chroma, 0.0),
+        hue if hue < 180.0 => (0.0, chroma, second),
+        hue if hue < 240.0 => (0.0, second, chroma),
+        hue if hue < 300.0 => (second, 0.0, chroma),
+        _ => (chroma, 0.0, second),
+    };
+    let lowest = lightness - chroma / 2.0;
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the value is clamped to 0..=255 first"
+    )]
+    let byte = |channel: f64| ((channel + lowest) * 255.0).round().clamp(0.0, 255.0) as u8;
+    format!("#{:02x}{:02x}{:02x}", byte(red), byte(green), byte(blue))
+}
+
+fn ward_group(model: &CityModel, style: &Style) -> Group {
+    let extent = model.site.extent_metres.get();
+    let count = model.layout.districts.len();
+    let fills: Vec<String> = (0..count)
+        .map(|index| district_fill(index, count, style))
+        .collect();
+    let colour_of = |ward: &Ward| -> &str {
+        let index = ward.district.and_then(|district| {
+            model
+                .layout
+                .districts
+                .iter()
+                .position(|laid_out| laid_out.identifier == district)
+        });
+        match index {
+            Some(index) if style.district_shading => &fills[index],
+            _ => "none",
+        }
+    };
+    model
+        .layout
+        .wards
+        .iter()
+        .filter(|ward| ward.cover == Cover::Land)
+        .fold(Group::new("wards"), |group, ward| {
+            let paint = Paint {
+                fill: colour_of(ward),
+                stroke: &style.ward_colour,
+                stroke_width: style.ward_width.get(),
+            };
+            group.polygon(&flipped(ward.shape.exterior(), extent), &paint)
+        })
 }
 
 fn contours_of(model: &CityModel, style: &Style) -> Vec<Contour> {
@@ -345,19 +518,42 @@ pub fn render_png_with_contours(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use citymap_core::identifier::{Identifier, IdentifierKind};
     use citymap_core::model;
     use citymap_specification::specification::{
-        Bearing, Cliff, CompassRegion, Defences, Era, Identity, LandCover, Presets, River, Road,
-        RoadEnd, Seed, Settlement, Site, Slope, Specification, Terrain, Water,
+        AlongWater, Bearing, Cliff, CompassRegion, Defences, District, DistrictFunction, Enclosure,
+        Era, Identity, Jurisdiction, LandCover, Presets, River, Road, RoadEnd, Seed, Settlement,
+        Site, Slope, Specification, Terrain, Wall, Water, Wealth,
     };
-    use citymap_specification::units::Gradient;
+    use citymap_specification::units::{Gradient, Weight};
     use proptest::prelude::*;
 
     use super::*;
 
     fn length(value: f64) -> Length {
         Length::new(value).expect("test input is a valid length")
+    }
+
+    #[test]
+    fn every_district_gets_its_own_fill() {
+        let style = Style::default();
+        for count in 1..=40 {
+            let fills: BTreeSet<String> = (0..count)
+                .map(|index| district_fill(index, count, &style))
+                .collect();
+            assert_eq!(fills.len(), count, "{count} districts");
+        }
+    }
+
+    #[test]
+    fn district_fills_are_spread_around_the_colour_wheel() {
+        let style = Style::default();
+        let fills: Vec<String> = (0..3)
+            .map(|index| district_fill(index, 3, &style))
+            .collect();
+        assert_eq!(fills, ["#dca3a3", "#a3dca3", "#a3a3dc"]);
     }
 
     fn with_road(importance: Importance) -> Specification {
@@ -417,6 +613,7 @@ mod tests {
             roads: Vec::new(),
             presets: Presets {
                 height_grid_points_per_side: 16,
+                cell_size_metres: length((extent / 8.0).max(0.01)),
                 ..Presets::new(Era::EarlyMedieval)
             },
         }
@@ -580,6 +777,76 @@ mod tests {
         );
     }
 
+    fn walled(kinds: [WallKind; 2]) -> CityModel {
+        let mut specification = with_road(Importance::Major);
+        specification.settlement.population = 6000;
+        specification.districts = ["keep_ward", "lower_town"]
+            .map(|identifier| District {
+                identifier: identifier.to_string(),
+                name: identifier.to_string(),
+                function: DistrictFunction::Residential,
+                wealth: Wealth::default(),
+                group: None,
+                enclosure: Enclosure::default(),
+                jurisdiction: Jurisdiction::default(),
+                weight: Weight::new(1.0).expect("1 is a valid weight"),
+                constraints: Vec::new(),
+                notes: String::new(),
+            })
+            .to_vec();
+        specification.defences.walls = [
+            ("inner_wall", kinds[0], vec!["keep_ward".to_string()]),
+            (
+                "outer_wall",
+                kinds[1],
+                vec!["lower_town".to_string(), "inner_wall".to_string()],
+            ),
+        ]
+        .map(|(identifier, kind, encloses)| Wall {
+            identifier: identifier.to_string(),
+            kind,
+            encloses,
+            along_water: AlongWater::Wall,
+            separate_ring: false,
+            gap_metres: None,
+        })
+        .to_vec();
+        model::generate(&specification)
+    }
+
+    #[test]
+    fn a_stronger_wall_is_drawn_over_a_weaker_one() {
+        let city = walled([WallKind::Palisade, WallKind::Stone]);
+        let text = render_svg(&city, &Style::default());
+        let at = |wall: &str| {
+            let identifier = city
+                .layout
+                .walls
+                .iter()
+                .find(|laid_out| laid_out.name == wall)
+                .expect("the wall is laid out")
+                .identifier;
+            text.find(&format!(r#"id="{identifier}-0""#))
+                .expect("the wall is drawn")
+        };
+        assert!(at("inner_wall") < at("outer_wall"), "{text}");
+        assert!(text.contains(r##"stroke="#4a3b2e""##), "{text}");
+    }
+
+    #[test]
+    fn every_gate_gets_a_mark() {
+        let city = walled([WallKind::Stone, WallKind::Palisade]);
+        assert_ne!(city.layout.gates.len(), 0);
+        let text = render_svg(&city, &Style::default());
+        let gates = &text[text.find(r#"<g id="gates">"#).expect("drawn")..];
+        for gate in &city.layout.gates {
+            assert!(
+                gates.contains(&format!(r#"id="{}""#, gate.identifier)),
+                "{text}"
+            );
+        }
+    }
+
     #[test]
     fn groups_are_drawn_in_layer_order() {
         let text = render_svg(
@@ -590,7 +857,18 @@ mod tests {
             text.find(&format!(r#"<g id="{group}""#))
                 .expect("every group is drawn")
         };
-        let order = ["terrain", "water", "roads", "crossings", "core", "frame"].map(position);
+        let order = [
+            "terrain",
+            "wards",
+            "water",
+            "walls",
+            "roads",
+            "crossings",
+            "gates",
+            "core",
+            "frame",
+        ]
+        .map(position);
         assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{text}");
     }
 

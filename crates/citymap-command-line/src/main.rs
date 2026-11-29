@@ -20,24 +20,29 @@ fn main() -> ExitCode {
             for warning in generated.warnings {
                 eprintln!("warning: {warning}");
             }
+            for failure in &generated.failures {
+                eprintln!("error: {failure}");
+            }
+            if generated.failures.is_empty() { 0 } else { 3 }
         }),
         Request::Validate(arguments) => read_valid(&arguments.specification).map(|valid| {
             println!("{} is valid", arguments.specification.display());
             for warning in valid.warnings {
                 eprintln!("warning: {warning}");
             }
+            0
         }),
         Request::Schema => {
             print!("{}", schema::specification_schema());
-            Ok(())
+            Ok(0)
         }
         Request::Show(text) => {
             print!("{text}");
-            Ok(())
+            Ok(0)
         }
     });
     match result {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => ExitCode::from(code),
         Err(error) => {
             eprintln!("error: {error}");
             ExitCode::from(error.exit_code())
