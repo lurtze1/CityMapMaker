@@ -6,7 +6,7 @@ mod raster;
 mod svg_document;
 
 use citymap_core::geometry::Point;
-use citymap_core::layout::Cover;
+use citymap_core::layout::{Cover, Ward};
 use citymap_core::model::CityModel;
 use citymap_core::terrain::{Contour, Terrain};
 use citymap_specification::specification::{Importance, RiverCrossingKind};
@@ -71,6 +71,15 @@ pub struct Style {
     pub ward_colour: String,
     /// The width of a ward border; default 1 m.
     pub ward_width: Length,
+    /// Whether each district's wards are filled in its own colour; default on (ADR-081, N3).
+    /// Tier T1 judges the map with it off, tier T2 with it on.
+    pub district_shading: bool,
+    /// The saturation of the district fills, in percent; default 45. Each district gets its own
+    /// hue, spread evenly around the colour wheel, so no two districts share a fill (Jeffrey,
+    /// slice b stage 6).
+    pub district_saturation_percent: f64,
+    /// The lightness of the district fills, in percent; default 75.
+    pub district_lightness_percent: f64,
 }
 
 impl Default for Style {
@@ -101,6 +110,9 @@ impl Default for Style {
             shoreline_width: Length::new(2.0).expect("2 m is a valid length"),
             ward_colour: "#9a9a9a".to_string(),
             ward_width: Length::new(1.0).expect("1 m is a valid length"),
+            district_shading: true,
+            district_saturation_percent: 45.0,
+            district_lightness_percent: 75.0,
         }
     }
 }
@@ -203,12 +215,54 @@ pub fn render_svg_with_contours(model: &CityModel, style: &Style, contours: &[Co
         .into_text()
 }
 
+/// The fill of district `index` of `count`: hue `index` × 360° / `count`, at the style's
+/// saturation and lightness, as `#rrggbb`.
+fn district_fill(index: usize, count: usize, style: &Style) -> String {
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "district counts are far below 2^52"
+    )]
+    let hue = index as f64 * 360.0 / count as f64;
+    let saturation = style.district_saturation_percent / 100.0;
+    let lightness = style.district_lightness_percent / 100.0;
+    let chroma = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
+    let second = chroma * (1.0 - ((hue / 60.0) % 2.0 - 1.0).abs());
+    let (red, green, blue) = match hue {
+        hue if hue < 60.0 => (chroma, second, 0.0),
+        hue if hue < 120.0 => (second, chroma, 0.0),
+        hue if hue < 180.0 => (0.0, chroma, second),
+        hue if hue < 240.0 => (0.0, second, chroma),
+        hue if hue < 300.0 => (second, 0.0, chroma),
+        _ => (chroma, 0.0, second),
+    };
+    let lowest = lightness - chroma / 2.0;
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "the value is clamped to 0..=255 first"
+    )]
+    let byte = |channel: f64| ((channel + lowest) * 255.0).round().clamp(0.0, 255.0) as u8;
+    format!("#{:02x}{:02x}{:02x}", byte(red), byte(green), byte(blue))
+}
+
 fn ward_group(model: &CityModel, style: &Style) -> Group {
     let extent = model.site.extent_metres.get();
-    let paint = Paint {
-        fill: "none",
-        stroke: &style.ward_colour,
-        stroke_width: style.ward_width.get(),
+    let count = model.layout.districts.len();
+    let fills: Vec<String> = (0..count)
+        .map(|index| district_fill(index, count, style))
+        .collect();
+    let colour_of = |ward: &Ward| -> &str {
+        let index = ward.district.and_then(|district| {
+            model
+                .layout
+                .districts
+                .iter()
+                .position(|laid_out| laid_out.identifier == district)
+        });
+        match index {
+            Some(index) if style.district_shading => &fills[index],
+            _ => "none",
+        }
     };
     model
         .layout
@@ -216,6 +270,11 @@ fn ward_group(model: &CityModel, style: &Style) -> Group {
         .iter()
         .filter(|ward| ward.cover == Cover::Land)
         .fold(Group::new("wards"), |group, ward| {
+            let paint = Paint {
+                fill: colour_of(ward),
+                stroke: &style.ward_colour,
+                stroke_width: style.ward_width.get(),
+            };
             group.polygon(&flipped(ward.shape.exterior(), extent), &paint)
         })
 }
@@ -372,6 +431,8 @@ pub fn render_png_with_contours(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use citymap_core::identifier::{Identifier, IdentifierKind};
     use citymap_core::model;
     use citymap_specification::specification::{
@@ -385,6 +446,26 @@ mod tests {
 
     fn length(value: f64) -> Length {
         Length::new(value).expect("test input is a valid length")
+    }
+
+    #[test]
+    fn every_district_gets_its_own_fill() {
+        let style = Style::default();
+        for count in 1..=40 {
+            let fills: BTreeSet<String> = (0..count)
+                .map(|index| district_fill(index, count, &style))
+                .collect();
+            assert_eq!(fills.len(), count, "{count} districts");
+        }
+    }
+
+    #[test]
+    fn district_fills_are_spread_around_the_colour_wheel() {
+        let style = Style::default();
+        let fills: Vec<String> = (0..3)
+            .map(|index| district_fill(index, 3, &style))
+            .collect();
+        assert_eq!(fills, ["#dca3a3", "#a3dca3", "#a3a3dc"]);
     }
 
     fn with_road(importance: Importance) -> Specification {

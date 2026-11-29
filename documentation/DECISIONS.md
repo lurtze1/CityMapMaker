@@ -2689,6 +2689,45 @@ cuts off joins its neighbour on the same side, which makes wards along a cliff b
 regular; Jeffrey kept that for pass 1 (rejected: a lower threshold; moving points off the cliff
 now). Moving points off cliffs, and wards that follow roads and terrain, go on milestone 3's
 deepen list.
+Slice b, #316 (Claude, building E1, F1, G2, I1, L3, N3, O1): the town is the land wards nearest
+the core until their area reaches 0.1194 x population^0.714 ha (`TOWN_AREA_FACTOR_HECTARES`,
+`TOWN_AREA_EXPONENT`); walls take successive rings of that list by the weight of their own
+districts, walls side by side in file order, a district listed under nested walls belonging to
+the innermost, and the outermost wall's ring taking the rest when every district is walled; in
+each ring the districts seed at their best free ward in dependency order, then the district
+with the smallest filled share takes its best free neighbouring ward (a land ward across one
+river ward counts as neighbouring, as a town grows over its bridges), or its best free ward
+elsewhere in the ring (boxed in, a warning); a ward a hard rule rejects is never taken, not
+even as a seed, so a ring can keep wards without a district and a district can get none. Rules are
+judged met or unmet on a ward (#49 decides grading): compass regions from the core, with the
+slice compared by cosine; `near` and `far_from` from the ward's site to a district's ward
+sites, a road's or river's course, a pinned centre or the core; `on_water` when the ward
+borders a sea or river ward; high and low ground as the top and bottom quarter of the
+land's height range (the land wards' sites, so the sea floor does not count;
+`rules::HIGH_OR_LOW_GROUND_SHARE`). `inside_walls`, `in_district` and `min_spacing` are judged
+from milestone 4, and a rule pointing at an unpinned object, or at a district in a ring
+farther out, is skipped with a warning. Each district's explanation gives every rule's result
+on its seed ward at the moment the seed was taken, and the share of its final wards that meet
+it. Rules are a `match` over the closed `Rule` enum (`rules::judge`); the evaluator trait and
+registry of ARCHITECTURE.md §6 arrive with rule packs in milestone 8. The command line prints unmet soft rules, skipped rules and boxed-in districts
+as warnings, and an unmet hard rule or a district without a ward as an error with exit code 3,
+after writing the map. District locality (Jeffrey, during the build): a pin in Truro's town
+moved 6 wards' districts farther than 250 m from it, because rings and growth are town-wide;
+G4 covers ward shapes, and districts become keepable by writing them back (#320). Rejected by
+Jeffrey: writing districts back now; assigning wards to the nearest weighted seed (a power
+diagram).
+District colours (Jeffrey, stage 6: every district a unique colour): district `i` of `n` gets
+hue i x 360 / n at `Style.district_saturation_percent` and `district_lightness_percent`.
+Rejected by Claude: a fixed palette, which repeats past its length and had near-equal tans and
+greens.
+Whole districts (Jeffrey, stage 6, option 1): after growth, every piece of a district cut off
+from its seed's piece goes to the district of the same ring it shares the longest border with,
+ties to the earlier district in the file, when that district's hard rules allow every ward of
+the piece; a river crossing counts as connected, and a piece no district may take stays.
+Districts drift from their share, shown as area against share. Rejected by Jeffrey: stopping
+growth when boxed in (Watabou's districts vary in size this way), falling back to the nearest
+free ward, and leaving it for the deepen list. Redistricting's recombination (GerryChain's
+ReCom), which keeps districts whole and balances sizes, is the reference for exact shares.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 

@@ -139,7 +139,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:017c80228abfe857",
@@ -186,7 +187,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:030fb6f5bfde5780",
@@ -237,7 +239,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:031bd8bfbc423a78",
@@ -264,7 +267,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:0625a69fb0209bee",
@@ -299,7 +303,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:088161eda16a305d",
@@ -342,7 +347,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:0995602512f5d787",
@@ -377,7 +383,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:0a71da87054f6746",
@@ -416,7 +423,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:0be7e2ccb23aee4a",
@@ -451,7 +459,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:0bf782408b924058",
@@ -486,7 +495,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:0ce72ade4b7e87bd",
@@ -525,7 +535,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:0d546ca8be0784f9",
@@ -560,7 +571,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:0f1eb65203aad3cd",
@@ -703,7 +715,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:102084936889cf29",
@@ -746,7 +759,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:106cbb7d5359bfef",
@@ -789,7 +803,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:11a98dafa71ab573",
@@ -832,7 +847,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:129537b63652ba34",
@@ -863,7 +879,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:1357dd8f16c53dfa",
@@ -902,7 +919,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:137b76184a6a8e39",
@@ -941,7 +959,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:140617ef96e5f4db",
@@ -980,7 +999,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:14de4b0809f58073",
@@ -1015,7 +1035,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:151ed1b130e87257",
@@ -1054,7 +1075,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:177793377fec4436",
@@ -1089,7 +1111,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:1b436efadc858145",
@@ -1152,7 +1175,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:1b71aeeb539bafb4",
@@ -1187,7 +1211,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:2c7367e5f19ef368"
     },
     {
       "identifier": "ward:1c0b74f90fd776ec",
@@ -1222,7 +1247,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:1c4e6f135c92a891",
@@ -1249,7 +1275,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:1c8926b513eb7092",
@@ -1288,7 +1315,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:20f02621821458e5",
@@ -1327,7 +1355,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:213fe2ab611bc419",
@@ -1370,7 +1399,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:21460b58a794b350",
@@ -1401,7 +1431,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:222ce3665195b060",
@@ -1428,7 +1459,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:23a85aa6131af66c",
@@ -1463,7 +1495,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:244636234787a76d",
@@ -1578,7 +1611,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:2c1367e582ed0f08",
@@ -1737,7 +1771,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:2c9bcdaed751c5e6",
@@ -1772,7 +1807,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:2d9e8106708b9bc8",
@@ -1807,7 +1843,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:2e106280d98ccedb",
@@ -1846,7 +1883,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:2fbb4ec7b8b23eae",
@@ -1881,7 +1919,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:2fc9bd669e46adc6",
@@ -1912,7 +1951,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:30b153232a6c8eeb",
@@ -1947,7 +1987,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:30ffe6128c1a4348",
@@ -2002,7 +2043,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:32693b178b1794cf",
@@ -2029,7 +2071,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:32bed0c75a95d445",
@@ -2060,7 +2103,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:3409d90f53fe6923",
@@ -2103,7 +2147,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:39611a601f2aa64f",
@@ -2138,7 +2183,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:3a1e841fabdb1eef",
@@ -2173,7 +2219,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:3d9b203cbfa6c82c",
@@ -2204,7 +2251,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:3f36333a7925fd0c",
@@ -2335,7 +2383,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:3fa334e5a6029049",
@@ -2370,7 +2419,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:40352f673cd67351",
@@ -2401,7 +2451,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:415c4bfb8f2c9c16",
@@ -2436,7 +2487,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:426bc569d9ecde10",
@@ -2499,7 +2551,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:456eee1e68cf9432",
@@ -2538,7 +2591,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:48c467bf8c6d74a1",
@@ -2597,7 +2651,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:4b0bd92853c64d14",
@@ -2668,7 +2723,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:4b41e4244fb56f43",
@@ -2703,7 +2759,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:4c8f1b9649c0dced",
@@ -2734,7 +2791,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:4d1714ef5082c6f7",
@@ -2773,7 +2831,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:4db5d7e234aac192",
@@ -2804,7 +2863,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:4e855a94a4501224",
@@ -2835,7 +2895,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:4eb44a5600d9f42e",
@@ -2878,7 +2939,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:2c7367e5f19ef368"
     },
     {
       "identifier": "ward:55330b7b0ac96931",
@@ -2917,7 +2979,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:5bdec0c7bf7ce8cb",
@@ -2948,7 +3011,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:5bf5358f3c1eee09",
@@ -2991,7 +3055,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:610bb34e6426a78a",
@@ -3034,7 +3099,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:64b716292d7fdcb8",
@@ -3065,7 +3131,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:659cd717a9b9480c",
@@ -3116,7 +3183,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:67de0b314f6f6b9d",
@@ -3159,7 +3227,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6a965ae4fe663d73",
@@ -3194,7 +3263,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6aa7977bf9c5f431",
@@ -3233,7 +3303,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6af28e2af0db5b6c",
@@ -3272,7 +3343,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6bbd1e37b4b72e0a",
@@ -3303,7 +3375,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6d0a683c10f016a2",
@@ -3338,7 +3411,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6d671997e60a66d3",
@@ -3369,7 +3443,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6f31c7b1fe42df8f",
@@ -3400,7 +3475,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6fc2f05eecdc4f8b",
@@ -3431,7 +3507,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:6fd56e9f6c9fc1ad",
@@ -3466,7 +3543,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:705f96872f8cf60b",
@@ -3501,7 +3579,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:71d023f83ba62214",
@@ -3540,7 +3619,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:72cce245d19fb472",
@@ -3571,7 +3651,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:74836f11bc26713c",
@@ -3618,7 +3699,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:7613b273dd57a516",
@@ -3673,7 +3755,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:7a75a1567999e84d",
@@ -3724,7 +3807,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:7c89e4dbf51e9e4d",
@@ -3759,7 +3843,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:7cf5b6d991ca6bef",
@@ -3794,7 +3879,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:7f8a78eba9e93777",
@@ -3821,7 +3907,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:7ffa2a30ee084a35",
@@ -3856,7 +3943,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:800f09364fff2936",
@@ -3915,7 +4003,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:803f5bcc57a4858a",
@@ -3954,7 +4043,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:818643dc223eede5",
@@ -3993,7 +4083,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:82624485eb75ec73",
@@ -4028,7 +4119,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:86f85445b9e8834d",
@@ -4059,7 +4151,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:8735f2d8fd638800",
@@ -4098,7 +4191,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:88de80f2ff29f4a2",
@@ -4129,7 +4223,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:8989887ca4db0677",
@@ -4164,7 +4259,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:89b813ae47c4b79e",
@@ -4199,7 +4295,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:8bb755f5abecaf32",
@@ -4302,7 +4399,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:8d8348f9e81a2418",
@@ -4333,7 +4431,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:900c764f0c8e3a2d",
@@ -4376,7 +4475,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:9017a03ede7e0c26",
@@ -4515,7 +4615,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:9029e4c27ae06088",
@@ -4558,7 +4659,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:91b175c0ffb2084d",
@@ -4605,7 +4707,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:926c356a535e4b74",
@@ -4640,7 +4743,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:928b5e897542b04a",
@@ -4779,7 +4883,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:95233a5976e038eb",
@@ -4814,7 +4919,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:95789c0fe7ed8a59",
@@ -4853,7 +4959,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:959b188f25e73431",
@@ -4984,7 +5091,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:96530e828dac19b0",
@@ -5015,7 +5123,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:967e16aeaa19e397",
@@ -5058,7 +5167,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:968c350ad9d6f9cd",
@@ -5097,7 +5207,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:96af63447d163d61",
@@ -5128,7 +5239,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:98dc3147d6280704",
@@ -5163,7 +5275,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:9920f4bf8e5b92d2",
@@ -5294,7 +5407,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:9978f5ae5540246c",
@@ -5337,7 +5451,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:9b5db8ef272b2b48",
@@ -5372,7 +5487,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:9f1d3c3c7dffae0f",
@@ -5399,7 +5515,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:a2168a4469b27049",
@@ -5570,7 +5687,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:2c7367e5f19ef368"
     },
     {
       "identifier": "ward:a23b2088b4803b79",
@@ -5733,7 +5851,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:a4a3b1cccc5e95ff",
@@ -5764,7 +5883,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:a4c7bcd09a1abdad",
@@ -5791,7 +5911,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:a61f83c2ce4e141d",
@@ -5830,7 +5951,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:a813999306c4ed2f",
@@ -5869,7 +5991,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:a9cd74bd08457fe5",
@@ -5908,7 +6031,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ab22ac6c0fdd584c",
@@ -5947,7 +6071,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ae5dcff45560f5c7",
@@ -5990,7 +6115,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:af0d417c7764d982",
@@ -6029,7 +6155,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:af35b1cf2f739041",
@@ -6068,7 +6195,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:af82913d4fa150b1",
@@ -6103,7 +6231,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:b049cd1e54332afd",
@@ -6138,7 +6267,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:b40e0f069e30da11",
@@ -6193,7 +6323,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:b4616d1d17aa7f2e",
@@ -6228,7 +6359,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:b59c5e6f52de15b0",
@@ -6271,7 +6403,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:b5e6c3ac89991e7c",
@@ -6418,7 +6551,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:2c7367e5f19ef368"
     },
     {
       "identifier": "ward:b755ffd877fcebdf",
@@ -6453,7 +6587,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:b8002906e2bfc71e",
@@ -6496,7 +6631,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ba3c7b44e18be6af",
@@ -6531,7 +6667,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:bae5b550cc7e31d7",
@@ -6574,7 +6711,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:bb38107dea6a4364",
@@ -6617,7 +6755,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:bb513da88d8be62f",
@@ -6668,7 +6807,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:bb87951cfcdb1e1c",
@@ -6711,7 +6851,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:be208c19279f0b63",
@@ -6750,7 +6891,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
     },
     {
       "identifier": "ward:be440b6ee5a95884",
@@ -6785,7 +6927,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:c009172718426870",
@@ -6820,7 +6963,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:c55eb685dafca8d0",
@@ -6855,7 +6999,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:c5dedc0d61e1e019",
@@ -7014,7 +7159,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:c5ffa0b13e9501c9",
@@ -7049,7 +7195,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:c647e5a8b0160a68",
@@ -7084,7 +7231,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:c6a039164a6d9362",
@@ -7127,7 +7275,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:c931b482159fdeb9",
@@ -7162,7 +7311,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ca1340cc19992e0f",
@@ -7201,7 +7351,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:cafb256b2bd5b869",
@@ -7244,7 +7395,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:cdbc22f2dc80533d",
@@ -7287,7 +7439,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:cf591828c009cb38",
@@ -7334,7 +7487,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:d185b430112fa37a",
@@ -7373,7 +7527,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d1bbddb60214aa65",
@@ -7416,7 +7571,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:d273deccbdb9bb73",
@@ -7455,7 +7611,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d28f85ed1ebb5055",
@@ -7482,7 +7639,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d29b5cc1fb6ea037",
@@ -7517,7 +7675,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d2e4fa6fd6b90c1e",
@@ -7548,7 +7707,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d4c72495af4e9fb9",
@@ -7583,7 +7743,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d4c93182c482e2e6",
@@ -7618,7 +7779,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d6e31af66015a841",
@@ -7649,7 +7811,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d6eb902311ec1208",
@@ -7680,7 +7843,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:d86078ae6be39d65",
@@ -7747,7 +7911,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:da5fd332a59e2187",
@@ -7778,7 +7943,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:dab39a9527de5f1a",
@@ -7805,7 +7971,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:dc0d2eddea482769",
@@ -7852,7 +8019,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:dd5416bdacbd232d",
@@ -7895,7 +8063,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ddedf73cea15cc03",
@@ -7942,7 +8111,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ded9da2d998bdb54",
@@ -7977,7 +8147,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:e0419f069c49b530",
@@ -8012,7 +8183,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:e32b7ac64b8086e1",
@@ -8047,7 +8219,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:e3526c0b2b1db55d",
@@ -8086,7 +8259,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:e3a309b003f70c9d",
@@ -8125,7 +8299,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:fe9c7e37ca908f0f"
     },
     {
       "identifier": "ward:e4686df7c5a575f4",
@@ -8228,7 +8403,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:e82d2b7606031c66",
@@ -8275,7 +8451,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ea48c95bfb357731",
@@ -8314,7 +8491,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:ea7c5d66d812b2b7",
@@ -8365,7 +8543,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:eb253d79ba3813a2",
@@ -8512,7 +8691,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:2c7367e5f19ef368"
     },
     {
       "identifier": "ward:ebe827c0d4d649cd",
@@ -8547,7 +8727,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ed0e9871478072c2",
@@ -8586,7 +8767,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ed81b9e8c62e72ba",
@@ -8709,7 +8891,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:2c7367e5f19ef368"
     },
     {
       "identifier": "ward:ee04b5923ed0c5cd",
@@ -8768,7 +8951,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:e55aa7a2d76fea3c"
     },
     {
       "identifier": "ward:f1470c4c5b3b0375",
@@ -8807,7 +8991,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:f3b4b64a132df4bf",
@@ -8842,7 +9027,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:f6e01d0b5f168cc7",
@@ -8885,7 +9071,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:f7466c867dd3e46e",
@@ -8916,7 +9103,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:f86a35c9c7b6b7ea",
@@ -8955,7 +9143,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:fa721f24c9f90045",
@@ -8998,7 +9187,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:fa7712bde56ee14b",
@@ -9117,7 +9307,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:fb44387dd43ee856",
@@ -9152,7 +9343,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:fe8dfc5400e5353a",
@@ -9187,7 +9379,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:4e1f6ace5fe31f65"
     },
     {
       "identifier": "ward:fef835f84f1abc64",
@@ -9230,7 +9423,8 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": null
     },
     {
       "identifier": "ward:ff84ef84148df0fa",
@@ -9269,7 +9463,177 @@ expression: "layout::run(&specification, &site)"
           }
         ],
         "holes": []
-      }
+      },
+      "district": "district:530530fc16383dcf"
+    }
+  ],
+  "districts": [
+    {
+      "identifier": "district:2c7367e5f19ef368",
+      "name": "quay",
+      "wall": "harbour_wall",
+      "seed": "ward:eb253d79ba3813a2",
+      "wards": [
+        "ward:1b71aeeb539bafb4",
+        "ward:4eb44a5600d9f42e",
+        "ward:a2168a4469b27049",
+        "ward:b5e6c3ac89991e7c",
+        "ward:eb253d79ba3813a2",
+        "ward:ed81b9e8c62e72ba"
+      ],
+      "area_square_metres": 46782,
+      "share_square_metres": 69613,
+      "boxed_in": false,
+      "rules": [
+        {
+          "rule": "on_water",
+          "hard": true,
+          "outcome": "met",
+          "wards_meeting_percent": 100
+        }
+      ]
+    },
+    {
+      "identifier": "district:fe9c7e37ca908f0f",
+      "name": "old_town",
+      "wall": "town_wall",
+      "seed": "ward:8989887ca4db0677",
+      "wards": [
+        "ward:1b436efadc858145",
+        "ward:2c9bcdaed751c5e6",
+        "ward:2d9e8106708b9bc8",
+        "ward:456eee1e68cf9432",
+        "ward:659cd717a9b9480c",
+        "ward:8989887ca4db0677",
+        "ward:959b188f25e73431",
+        "ward:c5dedc0d61e1e019",
+        "ward:cf591828c009cb38",
+        "ward:e3a309b003f70c9d"
+      ],
+      "area_square_metres": 82996,
+      "share_square_metres": 131379,
+      "boxed_in": true,
+      "rules": [
+        {
+          "rule": "near quay within 200 m",
+          "hard": false,
+          "outcome": "met",
+          "wards_meeting_percent": 70
+        },
+        {
+          "rule": "near keep within 150 m",
+          "hard": false,
+          "outcome": "met",
+          "wards_meeting_percent": 30
+        }
+      ]
+    },
+    {
+      "identifier": "district:e55aa7a2d76fea3c",
+      "name": "high_terrace",
+      "wall": "town_wall",
+      "seed": "ward:23a85aa6131af66c",
+      "wards": [
+        "ward:11a98dafa71ab573",
+        "ward:137b76184a6a8e39",
+        "ward:23a85aa6131af66c",
+        "ward:30b153232a6c8eeb",
+        "ward:3a1e841fabdb1eef",
+        "ward:3fa334e5a6029049",
+        "ward:415c4bfb8f2c9c16",
+        "ward:705f96872f8cf60b",
+        "ward:72cce245d19fb472",
+        "ward:9978f5ae5540246c",
+        "ward:ba3c7b44e18be6af",
+        "ward:bb513da88d8be62f",
+        "ward:d1bbddb60214aa65",
+        "ward:ea48c95bfb357731",
+        "ward:ee04b5923ed0c5cd"
+      ],
+      "area_square_metres": 122585,
+      "share_square_metres": 65690,
+      "boxed_in": false,
+      "rules": [
+        {
+          "rule": "on_high_ground",
+          "hard": false,
+          "outcome": "met",
+          "wards_meeting_percent": 100
+        },
+        {
+          "rule": "compass_region north",
+          "hard": false,
+          "outcome": "met",
+          "wards_meeting_percent": 66
+        }
+      ]
+    },
+    {
+      "identifier": "district:4e1f6ace5fe31f65",
+      "name": "chapel_close",
+      "wall": "town_wall",
+      "seed": "ward:102084936889cf29",
+      "wards": [
+        "ward:0129e67429b9ef4f",
+        "ward:0d546ca8be0784f9",
+        "ward:102084936889cf29",
+        "ward:2e106280d98ccedb",
+        "ward:9017a03ede7e0c26",
+        "ward:dc0d2eddea482769",
+        "ward:ea7c5d66d812b2b7",
+        "ward:fe8dfc5400e5353a"
+      ],
+      "area_square_metres": 57177,
+      "share_square_metres": 65690,
+      "boxed_in": true,
+      "rules": [
+        {
+          "rule": "near old_chapel within 150 m",
+          "hard": false,
+          "outcome": {
+            "skipped": "`old_chapel` has no position yet: an unpinned landmark, open space or crossing is placed in milestone 4 (#50), and a district in a ring farther out is placed later"
+          },
+          "wards_meeting_percent": 0
+        }
+      ]
+    },
+    {
+      "identifier": "district:530530fc16383dcf",
+      "name": "west_fields",
+      "wall": null,
+      "seed": "ward:ff84ef84148df0fa",
+      "wards": [
+        "ward:40352f673cd67351",
+        "ward:8735f2d8fd638800",
+        "ward:89b813ae47c4b79e",
+        "ward:928b5e897542b04a",
+        "ward:95233a5976e038eb",
+        "ward:96af63447d163d61",
+        "ward:9b5db8ef272b2b48",
+        "ward:a813999306c4ed2f",
+        "ward:af82913d4fa150b1",
+        "ward:b40e0f069e30da11",
+        "ward:b59c5e6f52de15b0",
+        "ward:be208c19279f0b63",
+        "ward:ff84ef84148df0fa"
+      ],
+      "area_square_metres": 114905,
+      "share_square_metres": 114905,
+      "boxed_in": true,
+      "rules": [
+        {
+          "rule": "compass_region west width 90°",
+          "hard": false,
+          "outcome": "met",
+          "wards_meeting_percent": 53
+        },
+        {
+          "rule": "away_from_water",
+          "hard": false,
+          "outcome": "met",
+          "wards_meeting_percent": 53
+        }
+      ]
     }
   ]
 }

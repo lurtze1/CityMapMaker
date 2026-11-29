@@ -7,6 +7,7 @@ pub mod identifier;
 pub mod layout;
 pub mod model;
 pub mod random;
+pub mod rules;
 pub mod site;
 pub mod terrain;
 pub mod town_core;

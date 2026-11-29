@@ -1,6 +1,11 @@
 //! Stage S1, the macro layout (ARCHITECTURE.md §4): a coarse grid of cells over the ground,
-//! one ward site per cell, the Voronoi wards of those sites, and each ward cut along the
-//! shore and the river banks into land, sea and river wards (ADR-081).
+//! one ward site per cell, the Voronoi wards of those sites, each ward cut along the shore,
+//! the river banks and the cliffs into land, sea and river wards, then the town and its
+//! districts on the land wards (ADR-081).
+
+mod districts;
+
+pub use districts::{DistrictLayout, Outcome, RuleResult, town_area_square_metres};
 
 use serde::Serialize;
 
@@ -22,7 +27,7 @@ pub const SITE_SPREAD: f64 = 0.7;
 /// (ADR-081, Jeffrey at stage 6).
 pub const SMALL_WARD_SHARE: f64 = 0.25;
 
-/// The output of stage S1 so far: the wards of the ground.
+/// The output of stage S1 so far: the wards of the ground and the districts on them.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct LayoutOutput {
     /// The ground the wards lie on; version 1 has one, the surface (ADR-076).
@@ -31,6 +36,8 @@ pub struct LayoutOutput {
     pub cells_per_side: u32,
     /// Every ward, sorted by identifier.
     pub wards: Vec<Ward>,
+    /// Every district, in the order they were laid out, with the explanation of each.
+    pub districts: Vec<DistrictLayout>,
 }
 
 /// One ward: the land, sea or river part of one site's Voronoi region.
@@ -49,6 +56,8 @@ pub struct Ward {
     pub site: Point,
     /// The ward's shape.
     pub shape: Polygon,
+    /// The district the ward belongs to; `None` outside the town and on water.
+    pub district: Option<Identifier>,
 }
 
 /// What a ward lies on.
@@ -124,13 +133,15 @@ pub fn run(specification: &Specification, site: &SiteOutput) -> LayoutOutput {
         .flatten()
         .collect();
     wards.sort_by_key(|(ward, _)| ward.identifier);
-    let wards = merge_small_land(wards, SMALL_WARD_SHARE * cell_size.get() * cell_size.get());
+    let mut wards = merge_small_land(wards, SMALL_WARD_SHARE * cell_size.get() * cell_size.get());
     let identifiers: Vec<Identifier> = wards.iter().map(|ward| ward.identifier).collect();
     identifier::debug_assert_unique(&identifiers);
+    let districts = districts::lay_out(specification, site, &mut wards);
     LayoutOutput {
         ground,
         cells_per_side,
         wards,
+        districts,
     }
 }
 
@@ -389,6 +400,7 @@ fn cut(site: &Site, region: &Polygon, cuts: &Cuts) -> Vec<(Ward, Vec<bool>)> {
                     cover,
                     site: site.position,
                     shape,
+                    district: None,
                 };
                 (ward, sides)
             })
@@ -412,11 +424,12 @@ mod tests {
     use super::*;
     use crate::site;
     use citymap_specification::specification::{
-        Bearing, Cliff, Coast, CoastShape, CompassRegion, Defences, Era, Identity, Importance,
-        LandCover, Landmark, LandmarkFunction, Presets, River, RiverCrossingKind, Road, RoadEnd,
-        Seed, Settlement, Site, Terrain as TerrainSpecification, Water,
+        AlongWater, Bearing, Cliff, Coast, CoastShape, CompassRegion, Constraint, Defences,
+        District, DistrictFunction, Enclosure, Era, Identity, Importance, Jurisdiction, LandCover,
+        Landmark, LandmarkFunction, Presets, River, RiverCrossingKind, Road, RoadEnd, Rule, Seed,
+        Settlement, Site, Terrain as TerrainSpecification, Wall, WallKind, Water, Wealth,
     };
-    use citymap_specification::units::{Length, Rotation};
+    use citymap_specification::units::{Length, Rotation, Weight};
 
     const EXTENT: f64 = 1000.0;
 
@@ -494,6 +507,93 @@ mod tests {
             drops_toward_degrees: None,
         });
         specification
+    }
+
+    fn district(identifier: &str, weight: f64, constraints: Vec<Constraint>) -> District {
+        District {
+            identifier: identifier.to_string(),
+            name: identifier.to_string(),
+            function: DistrictFunction::Residential,
+            wealth: Wealth::Middling,
+            group: None,
+            enclosure: Enclosure::Open,
+            jurisdiction: Jurisdiction::Town,
+            weight: Weight::new(weight).expect("a valid weight"),
+            constraints,
+            notes: String::new(),
+        }
+    }
+
+    fn rule(rule: Rule, hard: bool) -> Constraint {
+        Constraint {
+            rule,
+            hard,
+            weight: Weight::DEFAULT,
+        }
+    }
+
+    fn wall(identifier: &str, encloses: &[&str]) -> Wall {
+        Wall {
+            identifier: identifier.to_string(),
+            kind: WallKind::Stone,
+            encloses: encloses.iter().map(ToString::to_string).collect(),
+            along_water: AlongWater::Wall,
+            separate_ring: false,
+            gap_metres: None,
+        }
+    }
+
+    /// A town on a river with three districts, two of them inside nested walls.
+    fn walled_town(seed: u64) -> Specification {
+        let mut specification = with_water(seed);
+        specification.settlement.population = 8000;
+        specification.districts = vec![
+            district("quay", 1.0, vec![rule(Rule::OnWater, true)]),
+            district(
+                "market",
+                1.0,
+                vec![rule(
+                    Rule::Near {
+                        target: "quay".to_string(),
+                        within_metres: length(150.0),
+                    },
+                    false,
+                )],
+            ),
+            district(
+                "fields",
+                2.0,
+                vec![rule(
+                    Rule::CompassRegion {
+                        region: Bearing::Word(CompassRegion::West),
+                        width_degrees: None,
+                    },
+                    false,
+                )],
+            ),
+        ];
+        specification.defences.walls = vec![
+            wall("outer_wall", &["market", "inner_wall"]),
+            wall("inner_wall", &["quay"]),
+        ];
+        specification
+    }
+
+    fn district_of<'a>(layout: &'a LayoutOutput, name: &str) -> &'a DistrictLayout {
+        layout
+            .districts
+            .iter()
+            .find(|district| district.name == name)
+            .expect("the district is laid out")
+    }
+
+    fn core_distance(layout: &LayoutOutput, ward: Identifier, core: Point) -> i128 {
+        let ward = layout
+            .wards
+            .iter()
+            .find(|candidate| candidate.identifier == ward)
+            .expect("the ward exists");
+        geometry::squared_centimetres(ward.site, core)
     }
 
     fn pinned_landmark(identifier: &str, x: f64, y: f64) -> Landmark {
@@ -688,6 +788,214 @@ mod tests {
     }
 
     #[test]
+    fn the_town_area_follows_the_scaling_law() {
+        assert_eq!((town_area_square_metres(10_000) / 100.0).round(), 8570.0);
+        assert_eq!((town_area_square_metres(500) / 100.0).round(), 1009.0);
+    }
+
+    #[test]
+    fn the_town_is_the_land_nearest_the_core_and_every_town_ward_gets_a_district() {
+        let mut specification = walled_town(1);
+        for district in &mut specification.districts {
+            district.constraints.clear();
+        }
+        let site = site::run(&specification);
+        let layout = run(&specification, &site);
+        let in_town: Vec<&Ward> = layout
+            .wards
+            .iter()
+            .filter(|ward| ward.district.is_some())
+            .collect();
+        let area: f64 = in_town
+            .iter()
+            .map(|ward| ward.shape.area_square_metres())
+            .sum();
+        let target = town_area_square_metres(8000);
+        let cell = 100.0 * 100.0;
+        assert!(
+            area >= target && area < target + 2.0 * cell,
+            "{area} for {target}"
+        );
+        assert!(in_town.iter().all(|ward| ward.cover == Cover::Land));
+        let farthest_in = in_town
+            .iter()
+            .map(|ward| geometry::squared_centimetres(ward.site, site.core.position))
+            .max()
+            .expect("the town has wards");
+        let nearest_out = layout
+            .wards
+            .iter()
+            .filter(|ward| ward.cover == Cover::Land && ward.district.is_none())
+            .map(|ward| geometry::squared_centimetres(ward.site, site.core.position))
+            .min()
+            .expect("land lies outside the town");
+        assert!(farthest_in <= nearest_out);
+    }
+
+    #[test]
+    fn inner_walls_take_the_rings_nearest_the_core() {
+        let specification = walled_town(1);
+        let site = site::run(&specification);
+        let layout = run(&specification, &site);
+        let core = site.core.position;
+        let reach = |name: &str| {
+            let district = district_of(&layout, name);
+            let distances: Vec<i128> = district
+                .wards
+                .iter()
+                .map(|&ward| core_distance(&layout, ward, core))
+                .collect();
+            (
+                *distances.iter().min().expect("the district has wards"),
+                *distances.iter().max().expect("the district has wards"),
+            )
+        };
+        assert_eq!(
+            district_of(&layout, "quay").wall.as_deref(),
+            Some("inner_wall")
+        );
+        assert_eq!(
+            district_of(&layout, "market").wall.as_deref(),
+            Some("outer_wall")
+        );
+        assert_eq!(district_of(&layout, "fields").wall, None);
+        assert!(
+            reach("quay").1 <= reach("market").0,
+            "the quay ring lies inside"
+        );
+        assert!(
+            reach("market").1 <= reach("fields").0,
+            "the fields lie outside the walls"
+        );
+    }
+
+    #[test]
+    fn a_hard_rule_holds_on_every_ward_of_its_district() {
+        let layout = layout_of(&walled_town(1));
+        let quay = district_of(&layout, "quay");
+        assert_eq!(quay.rules[0].outcome, Outcome::Met);
+        assert_eq!(quay.rules[0].wards_meeting_percent, 100);
+    }
+
+    #[test]
+    fn a_district_under_two_nested_walls_belongs_to_the_inner_one() {
+        let mut specification = walled_town(1);
+        specification.defences.walls[0]
+            .encloses
+            .push("quay".to_string());
+        let layout = layout_of(&specification);
+        let quays: Vec<&DistrictLayout> = layout
+            .districts
+            .iter()
+            .filter(|district| district.name == "quay")
+            .collect();
+        assert_eq!(quays.len(), 1);
+        assert_eq!(quays[0].wall.as_deref(), Some("inner_wall"));
+        let owned = layout
+            .wards
+            .iter()
+            .filter(|ward| ward.district == Some(quays[0].identifier))
+            .count();
+        assert_eq!(
+            owned,
+            quays[0].wards.len(),
+            "every quay ward is in its explanation"
+        );
+    }
+
+    #[test]
+    fn when_every_district_is_walled_the_outermost_ring_takes_the_rest() {
+        let mut specification = walled_town(1);
+        specification.defences.walls[0]
+            .encloses
+            .push("fields".to_string());
+        for district in &mut specification.districts {
+            district.constraints.clear();
+        }
+        let layout = layout_of(&specification);
+        assert!(
+            layout
+                .districts
+                .iter()
+                .all(|district| district.wall.is_some())
+        );
+        let assigned: f64 = layout
+            .wards
+            .iter()
+            .filter(|ward| ward.district.is_some())
+            .map(|ward| ward.shape.area_square_metres())
+            .sum();
+        assert!(assigned >= town_area_square_metres(8000), "{assigned}");
+    }
+
+    #[test]
+    fn a_district_no_ward_can_hold_gets_no_seed() {
+        let mut specification = walled_town(1);
+        specification.districts[2].constraints = vec![rule(
+            Rule::FarFrom {
+                target: "core".to_string(),
+                beyond_metres: length(5000.0),
+            },
+            true,
+        )];
+        let layout = layout_of(&specification);
+        let fields = district_of(&layout, "fields");
+        assert_eq!(fields.seed, None);
+        assert_eq!(fields.wards, Vec::new());
+        assert_eq!(fields.rules[0].outcome, Outcome::Unmet);
+    }
+
+    #[test]
+    fn districts_in_a_cycle_fall_back_to_file_order() {
+        let mut districts = walled_town(1).districts;
+        districts[0].constraints.push(rule(
+            Rule::Near {
+                target: "market".to_string(),
+                within_metres: length(100.0),
+            },
+            false,
+        ));
+        let order = districts::dependency_order(&districts);
+        assert_eq!(
+            order,
+            vec![2, 0, 1],
+            "fields depends on nothing; the cycle of quay and market falls back to file order"
+        );
+    }
+
+    #[test]
+    fn a_district_that_points_at_another_comes_after_it() {
+        let mut districts = walled_town(1).districts;
+        districts.swap(0, 1);
+        let order = districts::dependency_order(&districts);
+        let names: Vec<&str> = order
+            .iter()
+            .map(|&index| districts[index].identifier.as_str())
+            .collect();
+        assert_eq!(names, vec!["quay", "market", "fields"]);
+    }
+
+    #[test]
+    fn a_village_of_500_gives_each_of_its_districts_a_ward() {
+        let mut specification = specification(1);
+        specification.settlement.population = 500;
+        specification.districts = vec![
+            district("green", 1.0, Vec::new()),
+            district("mill_end", 1.0, Vec::new()),
+        ];
+        let layout = layout_of(&specification);
+        for district in &layout.districts {
+            assert!(!district.wards.is_empty(), "{} has a ward", district.name);
+        }
+        let town_area: u64 = layout
+            .districts
+            .iter()
+            .map(|district| district.area_square_metres)
+            .sum();
+        assert!(town_area >= 100_900, "{town_area}");
+    }
+
+    #[test]
     fn a_short_last_cell_keeps_its_site_inside_it() {
         let mut specification = specification(1);
         specification.site.extent_metres = length(1050.0);
@@ -726,6 +1034,58 @@ mod tests {
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(32))]
+
+        #[test]
+        fn districts_hold_their_hard_rules_and_never_share_a_ward(seed in any::<u64>()) {
+            let layout = layout_of(&walled_town(seed));
+            let mut seen = BTreeSet::new();
+            for district in &layout.districts {
+                for ward in &district.wards {
+                    prop_assert!(seen.insert(*ward), "{:?} is in two districts", ward);
+                }
+                for result in district.rules.iter().filter(|result| result.hard) {
+                    prop_assert_eq!(result.wards_meeting_percent, 100, "{}", result.rule);
+                }
+            }
+            let land: BTreeSet<Identifier> = layout
+                .wards
+                .iter()
+                .filter(|ward| ward.cover == Cover::Land)
+                .map(|ward| ward.identifier)
+                .collect();
+            prop_assert!(seen.is_subset(&land));
+        }
+
+        #[test]
+        fn districts_without_hard_rules_in_one_ring_are_each_one_piece(seed in any::<u64>()) {
+            let mut specification = walled_town(seed);
+            specification.defences.walls.clear();
+            specification.districts[0].constraints.clear();
+            let layout = layout_of(&specification);
+            let neighbours = districts::neighbours(&layout.wards);
+            let reach = districts::across_rivers(&layout.wards, &neighbours);
+            for district in &layout.districts {
+                let Some(seed_ward) = district.seed else { continue };
+                let index = |identifier: Identifier| {
+                    layout.wards.iter().position(|ward| ward.identifier == identifier)
+                };
+                let start = index(seed_ward).expect("the seed is a ward");
+                let mut piece = vec![start];
+                let mut seen = BTreeSet::from([start]);
+                let mut next = 0;
+                while let Some(&ward) = piece.get(next) {
+                    next += 1;
+                    for &other in &reach[ward] {
+                        if layout.wards[other].district == Some(district.identifier)
+                            && seen.insert(other)
+                        {
+                            piece.push(other);
+                        }
+                    }
+                }
+                prop_assert_eq!(piece.len(), district.wards.len(), "{} is in pieces", district.name);
+            }
+        }
 
         #[test]
         fn every_cell_site_lies_in_the_middle_of_its_cell(seed in any::<u64>()) {

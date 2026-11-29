@@ -264,7 +264,8 @@ Jeffrey if the tool ever runs as a monitored service.
   S1's wards are the exception (ADR-081, R): a Voronoi border depends on sites two cells away,
   so a new pin may change wards in the two rings around its cell, and a ward outside them may
   move by at most 2 cm: `geo` computes the whole diagram in one pass, and joining a sliver to
-  its neighbour closes a gap of up to 1 cm.
+  its neighbour closes a gap of up to 1 cm. District borders are decided town-wide and are not
+  local until districts can be written back (#320).
   Rejected alternative: Watabou-style spiral sites with Lloyd relaxation (global, so not
   local). This is testable (see §8).
 
@@ -301,6 +302,9 @@ stages:
   `Candidate` is an enum over the placeable kinds (ward, landmark, open space, crossing).
   District rules are scored on wards. Hard rules
   reject; soft rules add weighted scores; ties break by the candidate's own RNG stream.
+  In code so far (pass 1, ADR-081): `citymap-core::rules::judge`, a `match` over the closed
+  `Rule` enum that gives met, unmet or skipped for one place; the trait and the registry arrive
+  with rule packs (milestone 8).
 - The registry is `BTreeMap<RuleName, Box<dyn Evaluator>>`, built explicitly in
   `citymap-command-line` as `Registry::new().with(citymap_core::rules::builtin())`, and handed to
   core through `Ctx`. No link-time registration crates (`inventory`, `linkme`): they are
