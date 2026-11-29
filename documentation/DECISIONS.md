@@ -2728,6 +2728,54 @@ Districts drift from their share, shown as area against share. Rejected by Jeffr
 growth when boxed in (Watabou's districts vary in size this way), falling back to the nearest
 free ward, and leaving it for the deepen list. Redistricting's recombination (GerryChain's
 ReCom), which keeps districts whole and balances sizes, is the reference for exact shares.
+Slice c, #317 (Claude, building H3, J1, K1): each wall is the outer ring of the land wards of
+its own ring and the rings of the walls it encloses, holes counted as inside; the land grows by
+half the widest river plus 1 cm, joins and shrinks back (a morphological closing), so the wall
+crosses a river that runs through its area. `along_water: open` leaves out every stretch within
+2 cm of a sea or river ward, the river crossings included. A gate stands at every crossing of a
+road course and a wall line; a listed road gate takes the crossing nearest its `end`, or the
+only one; it fails with exit code 3 when the road never crosses the wall, or crosses it more
+than once without `end` (ADR-064). Unlisted gates are `<road>.<wall>`, with `.<n>` from 1 along
+the road when there are several. `separate_ring`, posterns, water gates and the citadel print a
+warning. The renderer draws razed walls, then palisades, then stone walls, so the stronger kind
+covers a shared stretch, and a gate as a ring filled with the land colour.
+Rivers through walls (Jeffrey, slice c): option 1, a wall crosses a river that runs through its
+area, as at York (Lendal and Barker towers with a chain), Florence (the Arno) and Philip II's
+Paris (the Seine). Rejected by Jeffrey: 2 a wall along each bank (Frankfurt's Main front, later
+a choice per wall), 3 crossing or bank walls by river width. Rejected by Claude while building:
+adding the whole river wards between two banks, because a river ward runs to the next cell
+border and drew the wall up the river to the map edge.
+Walls across water (Jeffrey, slice c stage 6): option 1, straight across; every run of the
+closed outline farther than 2 cm from the wall's own wards becomes one straight segment, so a
+river crossing and a river mouth on the shore are crossed in a straight line, as the chain
+between York's Lendal and Barker towers. Rejected by Jeffrey: 2 leave the rounded cap the
+closing leaves at a river mouth; 3 a wider closing, which fills every other notch too. Open for
+later in a deepen issue: how a wall meets water in more detail (towers, chains, water gates).
+River mouths (Jeffrey, slice c stage 6): option 1, corner to corner. Points on a river band's
+edge and away from other water are dropped while the straight segment between their neighbours
+stays over land and water and cuts no more than `GRAZE_METRES` (0.5 m, the rounding of the
+closing) into the wall's wards, so the wall crosses a river mouth from the shore corner of one
+bank to the shore corner of the other. Rejected by Jeffrey: 2 an opening at the mouth; 3 moving
+the peak the first straight segment left to #322.
+Gates on a shared stretch (Jeffrey, slice c): option 1, one gate. Where a road crosses a stretch
+that a wall shares with a wall it encloses, the enclosing wall owns the gate and the inner wall
+has none there, as ADR-063 treats a shared stretch as one wall. Rejected by Jeffrey: 2 a gate
+per wall, two names for one opening.
+Gates in razed walls (Jeffrey, slice c): option 1, a razed wall has no gates; the road runs
+through the ruin. Rejected by Jeffrey: 2 gates in razed walls, marking where the old gates
+stood, because they look the same as working gates. A listed gate on a razed wall is a
+failure, exit code 3, like the other listed-gate failures of ADR-064. Rejected by Jeffrey: a
+warning that leaves the gate out.
+Roads along a jagged wall (Jeffrey, slice c): option 1, left to the milestone 3 deepen item
+"wards follow roads and terrain"; until then a road that runs along the cell-shaped edge of a
+wall's area crosses it several times and gets a gate at each crossing. Rejected by Jeffrey:
+2 merging gates closer than a set distance along the road, which hides the zigzag and changes
+the gate count; 3 smoothing the wall line, which puts wards outside their own wall.
+A lone district outside the walls (Jeffrey, slice c): it takes the leftover ring of town wards
+around the wall and can fall apart into pieces, because `merge_strays` has no other district
+in that ring to give them to. Left to the deepen issue, where a district outside the walls
+grows from its seed. Rejected by Jeffrey for now: keeping only the seed's piece, which leaves
+the town short of wards; growing from the seed in slice c, which brings deepen work forward.
 Consequences: REQUIREMENTS.md G4 and ARCHITECTURE.md §5 name two rings and 1 cm for S1;
 ARCHITECTURE.md §4 keys S1 by `("macro", ground, cell)`.
 

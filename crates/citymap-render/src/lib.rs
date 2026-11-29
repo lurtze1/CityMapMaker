@@ -6,10 +6,10 @@ mod raster;
 mod svg_document;
 
 use citymap_core::geometry::Point;
-use citymap_core::layout::{Cover, Ward};
+use citymap_core::layout::{Cover, WallLayout, Ward};
 use citymap_core::model::CityModel;
 use citymap_core::terrain::{Contour, Terrain};
-use citymap_specification::specification::{Importance, RiverCrossingKind};
+use citymap_specification::specification::{Importance, RiverCrossingKind, WallKind};
 use citymap_specification::units::{Length, SignedLength};
 
 pub use crate::raster::RasterError;
@@ -80,6 +80,26 @@ pub struct Style {
     pub district_saturation_percent: f64,
     /// The lightness of the district fills, in percent; default 75.
     pub district_lightness_percent: f64,
+    /// Stone walls; default `#4a3b2e`, dark brown. Where walls share a stretch, the stronger
+    /// kind is drawn on top: stone over palisade over razed (ADR-063).
+    pub stone_wall_colour: String,
+    /// The width of a stone wall; default 6 m.
+    pub stone_wall_width: Length,
+    /// Palisades; default `#8b5a2b`, timber brown.
+    pub palisade_colour: String,
+    /// The width of a palisade; default 4 m.
+    pub palisade_width: Length,
+    /// The line of a razed wall; default `#b9a98f`, faded stone.
+    pub razed_wall_colour: String,
+    /// The width of a razed wall's line; default 4 m.
+    pub razed_wall_width: Length,
+    /// The outline of a gate's mark; default `#4a3b2e`, dark brown. The mark is filled in
+    /// `land_colour`, an opening in the wall.
+    pub gate_colour: String,
+    /// The diameter of a gate's mark; default 14 m.
+    pub gate_size: Length,
+    /// The width of a gate mark's outline; default 2 m.
+    pub gate_line_width: Length,
 }
 
 impl Default for Style {
@@ -113,11 +133,29 @@ impl Default for Style {
             district_shading: true,
             district_saturation_percent: 45.0,
             district_lightness_percent: 75.0,
+            stone_wall_colour: "#4a3b2e".to_string(),
+            stone_wall_width: Length::new(6.0).expect("6 m is a valid length"),
+            palisade_colour: "#8b5a2b".to_string(),
+            palisade_width: Length::new(4.0).expect("4 m is a valid length"),
+            razed_wall_colour: "#b9a98f".to_string(),
+            razed_wall_width: Length::new(4.0).expect("4 m is a valid length"),
+            gate_colour: "#4a3b2e".to_string(),
+            gate_size: Length::new(14.0).expect("14 m is a valid length"),
+            gate_line_width: Length::new(2.0).expect("2 m is a valid length"),
         }
     }
 }
 
 impl Style {
+    /// The colour and width a wall of this kind is drawn with.
+    pub fn wall_stroke(&self, kind: WallKind) -> (&str, Length) {
+        match kind {
+            WallKind::Stone => (&self.stone_wall_colour, self.stone_wall_width),
+            WallKind::Palisade => (&self.palisade_colour, self.palisade_width),
+            WallKind::Razed => (&self.razed_wall_colour, self.razed_wall_width),
+        }
+    }
+
     /// The width a road of this importance is drawn with.
     pub fn road_width(&self, importance: Importance) -> Length {
         match importance {
@@ -128,8 +166,8 @@ impl Style {
 }
 
 /// The SVG text of `model` drawn in `style`: groups `terrain` (land, sea, contour lines,
-/// cliffs, shoreline), `water`, `roads`, `crossings`, `core` and `frame`, in that order; every
-/// model object carries its identifier as `id`.
+/// cliffs, shoreline), `wards`, `water`, `walls`, `roads`, `crossings`, `gates`, `core` and
+/// `frame`, in that order; every model object carries its identifier as `id`.
 pub fn render_svg(model: &CityModel, style: &Style) -> String {
     render_svg_with_contours(model, style, &contours_of(model, style))
 }
@@ -181,6 +219,7 @@ pub fn render_svg_with_contours(model: &CityModel, style: &Style, contours: &[Co
             },
         );
     }
+    let (walls, gates) = defence_groups(model, style);
     let core = &model.site.core;
     let core_group = Group::new("core").circle(
         &core.identifier.to_string(),
@@ -208,11 +247,59 @@ pub fn render_svg_with_contours(model: &CityModel, style: &Style, contours: &[Co
         .group(terrain)
         .group(wards)
         .group(water)
+        .group(walls)
         .group(roads)
         .group(crossings)
+        .group(gates)
         .group(core_group)
         .group(frame)
         .into_text()
+}
+
+/// The walls, razed first and stone last so the stronger kind covers a shared stretch, and a
+/// mark at every gate.
+fn defence_groups(model: &CityModel, style: &Style) -> (Group, Group) {
+    let extent = model.site.extent_metres.get();
+    let strength = |kind: WallKind| match kind {
+        WallKind::Razed => 0,
+        WallKind::Palisade => 1,
+        WallKind::Stone => 2,
+    };
+    let mut walls: Vec<&WallLayout> = model.layout.walls.iter().collect();
+    walls.sort_by_key(|wall| strength(wall.kind));
+    let mut wall_group = Group::new("walls");
+    for wall in walls {
+        let (colour, width) = style.wall_stroke(wall.kind);
+        for (number, line) in wall.lines.iter().enumerate() {
+            wall_group = wall_group.polyline(
+                &format!("{}-{number}", wall.identifier),
+                &flipped(line.points(), extent),
+                &Paint {
+                    fill: "none",
+                    stroke: colour,
+                    stroke_width: width.get(),
+                },
+            );
+        }
+    }
+    let gate_group = model
+        .layout
+        .gates
+        .iter()
+        .fold(Group::new("gates"), |group, gate| {
+            group.circle(
+                &gate.identifier.to_string(),
+                gate.position.x.get(),
+                extent - gate.position.y.get(),
+                style.gate_size.get() / 2.0,
+                &Paint {
+                    fill: &style.land_colour,
+                    stroke: &style.gate_colour,
+                    stroke_width: style.gate_line_width.get(),
+                },
+            )
+        });
+    (wall_group, gate_group)
 }
 
 /// The fill of district `index` of `count`: hue `index` × 360° / `count`, at the style's
@@ -436,10 +523,11 @@ mod tests {
     use citymap_core::identifier::{Identifier, IdentifierKind};
     use citymap_core::model;
     use citymap_specification::specification::{
-        Bearing, Cliff, CompassRegion, Defences, Era, Identity, LandCover, Presets, River, Road,
-        RoadEnd, Seed, Settlement, Site, Slope, Specification, Terrain, Water,
+        AlongWater, Bearing, Cliff, CompassRegion, Defences, District, DistrictFunction, Enclosure,
+        Era, Identity, Jurisdiction, LandCover, Presets, River, Road, RoadEnd, Seed, Settlement,
+        Site, Slope, Specification, Terrain, Wall, Water, Wealth,
     };
-    use citymap_specification::units::Gradient;
+    use citymap_specification::units::{Gradient, Weight};
     use proptest::prelude::*;
 
     use super::*;
@@ -689,6 +777,76 @@ mod tests {
         );
     }
 
+    fn walled(kinds: [WallKind; 2]) -> CityModel {
+        let mut specification = with_road(Importance::Major);
+        specification.settlement.population = 6000;
+        specification.districts = ["keep_ward", "lower_town"]
+            .map(|identifier| District {
+                identifier: identifier.to_string(),
+                name: identifier.to_string(),
+                function: DistrictFunction::Residential,
+                wealth: Wealth::default(),
+                group: None,
+                enclosure: Enclosure::default(),
+                jurisdiction: Jurisdiction::default(),
+                weight: Weight::new(1.0).expect("1 is a valid weight"),
+                constraints: Vec::new(),
+                notes: String::new(),
+            })
+            .to_vec();
+        specification.defences.walls = [
+            ("inner_wall", kinds[0], vec!["keep_ward".to_string()]),
+            (
+                "outer_wall",
+                kinds[1],
+                vec!["lower_town".to_string(), "inner_wall".to_string()],
+            ),
+        ]
+        .map(|(identifier, kind, encloses)| Wall {
+            identifier: identifier.to_string(),
+            kind,
+            encloses,
+            along_water: AlongWater::Wall,
+            separate_ring: false,
+            gap_metres: None,
+        })
+        .to_vec();
+        model::generate(&specification)
+    }
+
+    #[test]
+    fn a_stronger_wall_is_drawn_over_a_weaker_one() {
+        let city = walled([WallKind::Palisade, WallKind::Stone]);
+        let text = render_svg(&city, &Style::default());
+        let at = |wall: &str| {
+            let identifier = city
+                .layout
+                .walls
+                .iter()
+                .find(|laid_out| laid_out.name == wall)
+                .expect("the wall is laid out")
+                .identifier;
+            text.find(&format!(r#"id="{identifier}-0""#))
+                .expect("the wall is drawn")
+        };
+        assert!(at("inner_wall") < at("outer_wall"), "{text}");
+        assert!(text.contains(r##"stroke="#4a3b2e""##), "{text}");
+    }
+
+    #[test]
+    fn every_gate_gets_a_mark() {
+        let city = walled([WallKind::Stone, WallKind::Palisade]);
+        assert_ne!(city.layout.gates.len(), 0);
+        let text = render_svg(&city, &Style::default());
+        let gates = &text[text.find(r#"<g id="gates">"#).expect("drawn")..];
+        for gate in &city.layout.gates {
+            assert!(
+                gates.contains(&format!(r#"id="{}""#, gate.identifier)),
+                "{text}"
+            );
+        }
+    }
+
     #[test]
     fn groups_are_drawn_in_layer_order() {
         let text = render_svg(
@@ -699,7 +857,18 @@ mod tests {
             text.find(&format!(r#"<g id="{group}""#))
                 .expect("every group is drawn")
         };
-        let order = ["terrain", "water", "roads", "crossings", "core", "frame"].map(position);
+        let order = [
+            "terrain",
+            "wards",
+            "water",
+            "walls",
+            "roads",
+            "crossings",
+            "gates",
+            "core",
+            "frame",
+        ]
+        .map(position);
         assert!(order.windows(2).all(|pair| pair[0] < pair[1]), "{text}");
     }
 

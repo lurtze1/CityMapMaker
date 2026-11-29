@@ -1,11 +1,13 @@
 //! Stage S1, the macro layout (ARCHITECTURE.md §4): a coarse grid of cells over the ground,
 //! one ward site per cell, the Voronoi wards of those sites, each ward cut along the shore,
 //! the river banks and the cliffs into land, sea and river wards, then the town and its
-//! districts on the land wards (ADR-081).
+//! districts on the land wards, and its walls and gates (ADR-081).
 
 mod districts;
+mod walls;
 
 pub use districts::{DistrictLayout, Outcome, RuleResult, town_area_square_metres};
+pub use walls::{GateFailure, GateLayout, WallLayout};
 
 use serde::Serialize;
 
@@ -27,7 +29,8 @@ pub const SITE_SPREAD: f64 = 0.7;
 /// (ADR-081, Jeffrey at stage 6).
 pub const SMALL_WARD_SHARE: f64 = 0.25;
 
-/// The output of stage S1 so far: the wards of the ground and the districts on them.
+/// The output of stage S1 so far: the wards of the ground, the districts on them, and the
+/// walls and gates.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct LayoutOutput {
     /// The ground the wards lie on; version 1 has one, the surface (ADR-076).
@@ -38,6 +41,13 @@ pub struct LayoutOutput {
     pub wards: Vec<Ward>,
     /// Every district, in the order they were laid out, with the explanation of each.
     pub districts: Vec<DistrictLayout>,
+    /// Every wall, in the order of the specification.
+    pub walls: Vec<WallLayout>,
+    /// Every gate, by wall, then road in the order of the specification, then along the road.
+    pub gates: Vec<GateLayout>,
+    /// The listed road gates the walls and roads give no place to, generation failures
+    /// (ADR-064).
+    pub gate_failures: Vec<GateFailure>,
 }
 
 /// One ward: the land, sea or river part of one site's Voronoi region.
@@ -136,12 +146,16 @@ pub fn run(specification: &Specification, site: &SiteOutput) -> LayoutOutput {
     let mut wards = merge_small_land(wards, SMALL_WARD_SHARE * cell_size.get() * cell_size.get());
     let identifiers: Vec<Identifier> = wards.iter().map(|ward| ward.identifier).collect();
     identifier::debug_assert_unique(&identifiers);
-    let districts = districts::lay_out(specification, site, &mut wards);
+    let (districts, wall_rings) = districts::lay_out(specification, site, &mut wards);
+    let defences = walls::lay_out(specification, site, &wards, &wall_rings);
     LayoutOutput {
         ground,
         cells_per_side,
         wards,
         districts,
+        walls: defences.walls,
+        gates: defences.gates,
+        gate_failures: defences.failures,
     }
 }
 
@@ -425,9 +439,10 @@ mod tests {
     use crate::site;
     use citymap_specification::specification::{
         AlongWater, Bearing, Cliff, Coast, CoastShape, CompassRegion, Constraint, Defences,
-        District, DistrictFunction, Enclosure, Era, Identity, Importance, Jurisdiction, LandCover,
-        Landmark, LandmarkFunction, Presets, River, RiverCrossingKind, Road, RoadEnd, Rule, Seed,
-        Settlement, Site, Terrain as TerrainSpecification, Wall, WallKind, Water, Wealth,
+        District, DistrictFunction, Enclosure, Era, Gate, GateKind, Identity, Importance,
+        Jurisdiction, LandCover, Landmark, LandmarkFunction, Presets, River, RiverCrossingKind,
+        Road, RoadEnd, Rule, Seed, Settlement, Site, Terrain as TerrainSpecification, Wall,
+        WallKind, Water, Wealth,
     };
     use citymap_specification::units::{Length, Rotation, Weight};
 
@@ -963,6 +978,161 @@ mod tests {
         );
     }
 
+    fn wall_named<'a>(layout: &'a LayoutOutput, name: &str) -> &'a WallLayout {
+        layout
+            .walls
+            .iter()
+            .find(|wall| wall.name == name)
+            .expect("the wall is laid out")
+    }
+
+    fn wall_length(wall: &WallLayout) -> f64 {
+        wall.lines
+            .iter()
+            .flat_map(|line| line.points().windows(2))
+            .map(|pair| {
+                let east = pair[1].x.get() - pair[0].x.get();
+                let north = pair[1].y.get() - pair[0].y.get();
+                (east * east + north * north).sqrt()
+            })
+            .sum()
+    }
+
+    fn gates_in<'a>(layout: &'a LayoutOutput, wall: &str) -> Vec<&'a GateLayout> {
+        let wall = wall_named(layout, wall).identifier;
+        layout
+            .gates
+            .iter()
+            .filter(|gate| gate.wall == wall)
+            .collect()
+    }
+
+    fn road_gate(identifier: &str, end: Option<RoadEnd>) -> Gate {
+        Gate {
+            kind: GateKind::RoadGate {
+                road: "high_road".to_string(),
+                end,
+            },
+            identifier: identifier.to_string(),
+            wall: "outer_wall".to_string(),
+        }
+    }
+
+    #[test]
+    fn every_wall_is_drawn_as_closed_rings_around_its_area() {
+        let layout = layout_of(&walled_town(1));
+        assert_eq!(layout.walls.len(), 2);
+        for wall in &layout.walls {
+            assert!(!wall.lines.is_empty(), "{}", wall.name);
+            for line in &wall.lines {
+                assert_eq!(line.points().first(), line.points().last(), "{}", wall.name);
+            }
+        }
+        assert!(
+            wall_length(wall_named(&layout, "outer_wall"))
+                > wall_length(wall_named(&layout, "inner_wall"))
+        );
+    }
+
+    #[test]
+    fn an_open_water_side_leaves_the_stretch_along_the_water_out() {
+        let walled = layout_of(&walled_town(1));
+        let mut specification = walled_town(1);
+        for wall in &mut specification.defences.walls {
+            wall.along_water = AlongWater::Open;
+        }
+        let open = layout_of(&specification);
+        let quay = |layout: &LayoutOutput| wall_length(wall_named(layout, "inner_wall"));
+        assert!(
+            quay(&open) < quay(&walled),
+            "{} {}",
+            quay(&open),
+            quay(&walled)
+        );
+        assert_eq!(walled.wards, open.wards);
+    }
+
+    #[test]
+    fn a_road_through_a_wall_gets_a_gate_at_every_crossing() {
+        let layout = layout_of(&walled_town(1));
+        let names: Vec<&str> = gates_in(&layout, "outer_wall")
+            .iter()
+            .map(|gate| gate.name.as_str())
+            .collect();
+        assert_eq!(names, ["high_road.outer_wall.1", "high_road.outer_wall.2"]);
+    }
+
+    #[test]
+    fn a_razed_wall_gets_no_gates() {
+        let mut specification = walled_town(1);
+        assert_ne!(gates_in(&layout_of(&specification), "outer_wall").len(), 0);
+        specification.defences.walls[0].kind = WallKind::Razed;
+        assert_eq!(gates_in(&layout_of(&specification), "outer_wall").len(), 0);
+    }
+
+    #[test]
+    fn a_listed_gate_on_a_razed_wall_fails() {
+        let mut specification = walled_town(1);
+        specification.defences.walls[0].kind = WallKind::Razed;
+        specification.defences.gates = vec![road_gate("west_gate", None)];
+        assert_eq!(
+            layout_of(&specification).gate_failures,
+            vec![GateFailure::RazedWall {
+                gate: "west_gate".to_string(),
+                wall: "outer_wall".to_string(),
+            }]
+        );
+    }
+
+    #[test]
+    fn a_road_without_a_course_before_it_leaves_the_gate_names_alone() {
+        let mut specification = walled_town(1);
+        let mut to_place = specification.roads[0].clone();
+        to_place.identifier = "mill_lane".to_string();
+        to_place.ends[1] = RoadEnd::Place("mill".to_string());
+        specification.roads.insert(0, to_place);
+        let layout = layout_of(&specification);
+        let names: Vec<&str> = gates_in(&layout, "outer_wall")
+            .iter()
+            .map(|gate| gate.name.as_str())
+            .collect();
+        assert_eq!(names, ["high_road.outer_wall.1", "high_road.outer_wall.2"]);
+    }
+
+    #[test]
+    fn a_listed_gate_takes_the_crossing_nearest_its_end() {
+        let unlisted = layout_of(&walled_town(1));
+        let mut specification = walled_town(1);
+        specification.defences.gates = vec![
+            road_gate("west_gate", Some(RoadEnd::Region(CompassRegion::West))),
+            road_gate("east_gate", Some(RoadEnd::Region(CompassRegion::East))),
+        ];
+        let listed = layout_of(&specification);
+        let before = gates_in(&unlisted, "outer_wall");
+        let after = gates_in(&listed, "outer_wall");
+        let names: Vec<&str> = after.iter().map(|gate| gate.name.as_str()).collect();
+        assert_eq!(names, ["west_gate", "east_gate"]);
+        assert_eq!(after[0].position, before[0].position);
+        assert_eq!(after[1].position, before[1].position);
+        assert_eq!(listed.gate_failures, Vec::new());
+    }
+
+    #[test]
+    fn a_listed_gate_without_end_on_a_road_crossing_twice_fails() {
+        let mut specification = walled_town(1);
+        specification.defences.gates = vec![road_gate("high_gate", None)];
+        let layout = layout_of(&specification);
+        assert_eq!(
+            layout.gate_failures,
+            vec![GateFailure::SeveralCrossings {
+                gate: "high_gate".to_string(),
+                road: "high_road".to_string(),
+                wall: "outer_wall".to_string(),
+                count: 2,
+            }]
+        );
+    }
+
     #[test]
     fn a_district_that_points_at_another_comes_after_it() {
         let mut districts = walled_town(1).districts;
@@ -1084,6 +1254,50 @@ mod tests {
                     }
                 }
                 prop_assert_eq!(piece.len(), district.wards.len(), "{} is in pieces", district.name);
+            }
+        }
+
+        #[test]
+        fn every_gate_lies_on_its_wall_and_its_road(seed in any::<u64>()) {
+            let specification = walled_town(seed);
+            let site = site::run(&specification);
+            let layout = run(&specification, &site);
+            for gate in &layout.gates {
+                let wall = layout
+                    .walls
+                    .iter()
+                    .find(|wall| wall.identifier == gate.wall)
+                    .expect("a gate's wall is laid out");
+                let road = site
+                    .roads
+                    .iter()
+                    .find(|road| road.identifier == gate.road)
+                    .expect("a gate's road exists");
+                let off = |line: &geometry::Polyline| {
+                    geometry::squared_centimetres(
+                        geometry::closest_point(line, gate.position),
+                        gate.position,
+                    )
+                };
+                prop_assert!(wall.lines.iter().map(off).min().is_some_and(|gap| gap <= 4));
+                prop_assert!(off(&road.course) <= 4);
+            }
+        }
+
+        #[test]
+        fn nested_walls_sharing_a_stretch_get_one_gate_there(seed in any::<u64>()) {
+            let specification = walled_town(seed);
+            let layout = run(&specification, &site::run(&specification));
+            for (number, gate) in layout.gates.iter().enumerate() {
+                for other in &layout.gates[number + 1..] {
+                    prop_assert!(
+                        gate.road != other.road
+                            || geometry::squared_centimetres(gate.position, other.position) > 4,
+                        "{} and {} share one opening",
+                        gate.name,
+                        other.name
+                    );
+                }
             }
         }
 

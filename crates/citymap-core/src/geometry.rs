@@ -18,6 +18,9 @@
 //! - `Buffer::buffer`: a river's course widened to its width, and a ward widened by 2 cm to
 //!   find the border it shares with a neighbour.
 //! - `BooleanOps::clip` and `geo::MultiLineString`: the part of a ring along a neighbour.
+//! - `Intersects::intersects` and `Contains::contains` on widened regions: which points of a
+//!   wall's outline lie on land or a bank, and whether a straight shortcut stays over land and
+//!   water, so a wall crosses water straight.
 //! - `Area::unsigned_area`, `BoundingRect::bounding_rect`, `Intersects::intersects`: area,
 //!   bounds and point tests of polygons.
 //!
@@ -27,8 +30,8 @@
 use geo::algorithm::closest_point::ClosestPoint;
 use geo::algorithm::line_intersection::{LineIntersection, line_intersection};
 use geo::{
-    Area as _, BooleanOps, BoundingRect, Buffer, Closest, Coord, Intersects, Line, LineString,
-    MultiLineString, MultiPoint, MultiPolygon, Voronoi, VoronoiClip, VoronoiParams,
+    Area as _, BooleanOps, BoundingRect, Buffer, Closest, Contains, Coord, Intersects, Line,
+    LineString, MultiLineString, MultiPoint, MultiPolygon, Voronoi, VoronoiClip, VoronoiParams,
 };
 use serde::Serialize;
 
@@ -145,6 +148,50 @@ pub fn crossings_along(road: &Polyline, river: &Polyline) -> Vec<Crossing> {
     crossings
 }
 
+/// Where `road` crosses any of `lines`, in order along `road` from its first point, each
+/// place once; a touch at an end of a line is no crossing (ADR-048), so a closed ring is
+/// crossed anywhere but at its first point.
+pub fn crossings_with(road: &Polyline, lines: &[Polyline]) -> Vec<Point> {
+    let segments: Vec<(Point, Point)> = road.segments().collect();
+    let mut found: Vec<(usize, f64, Point)> = lines
+        .iter()
+        .flat_map(|line| crossings_along(road, line))
+        .filter_map(|crossing| {
+            let index = segments
+                .iter()
+                .position(|segment| *segment == crossing.road_segment)?;
+            let along = squared_distance(crossing.road_segment.0, crossing.position);
+            Some((index, along, crossing.position))
+        })
+        .collect();
+    found.sort_by(|first, second| first.0.cmp(&second.0).then(first.1.total_cmp(&second.1)));
+    found.dedup_by_key(|(_, _, position)| *position);
+    found.into_iter().map(|(_, _, position)| position).collect()
+}
+
+/// The outline of the region that `polygons` cover together, as closed polylines whose last
+/// point repeats the first: the outer ring of each piece, holes left out, so what a hole holds
+/// counts as inside. The polygons grow by half of `bridged` plus 1 cm, join and shrink back, so
+/// a gap up to `bridged` metres wide closes, such as a river between two banks, and so do gaps
+/// of rounding between wards that were cut separately.
+pub fn outline(polygons: &[&Polygon], bridged: f64) -> Vec<Polyline> {
+    let grow = bridged / 2.0 + 0.01;
+    let union = polygons
+        .iter()
+        .fold(MultiPolygon::new(Vec::new()), |joined, polygon| {
+            joined.union(&MultiPolygon::new(vec![polygon_to_geo(polygon)]).buffer(grow))
+        })
+        .buffer(-grow);
+    polygons_from(&union)
+        .iter()
+        .map(|polygon| {
+            let mut points = polygon.exterior.clone();
+            points.push(polygon.exterior[0]);
+            Polyline { points }
+        })
+        .collect()
+}
+
 /// A straight piece `length` long, centred on `centre` and running the way `segment` runs.
 ///
 /// # Panics
@@ -222,6 +269,10 @@ fn point_from(coordinate: Coord<f64>) -> Point {
             .expect("an intersection lies inside the input segments' bounding boxes"),
     }
 }
+
+/// How far a straight wall across water may cut into land, in metres: the error of the
+/// rounded corners that `outline`'s growing and shrinking leave, about 6 cm on a 30 m river.
+pub const GRAZE_METRES: f64 = 0.5;
 
 /// The smallest piece of a cut polygon that is kept, in square metres; a smaller piece is a
 /// sliver of rounding, not a place (ADR-020, zero-area polygons rejected; ADR-081).
@@ -310,6 +361,106 @@ impl Area {
         Area {
             shape: MultiPolygon::new(vec![geo::Polygon::new(LineString::from(ring), Vec::new())]),
         }
+    }
+
+    /// The region the polygons cover together, such as the water wards of a town.
+    pub fn from_polygons(polygons: &[&Polygon]) -> Area {
+        polygons.iter().fold(Area::empty(), |area, polygon| {
+            area.union(&Area {
+                shape: MultiPolygon::new(vec![polygon_to_geo(polygon)]),
+            })
+        })
+    }
+
+    /// The parts of `lines` farther than 2 cm from the region, such as the stretches of a wall
+    /// away from the water; a part shorter than two distinct points is dropped.
+    pub fn parts_outside(&self, lines: &[Polyline]) -> Vec<Polyline> {
+        let near = self.shape.buffer(0.02);
+        let all = MultiLineString::new(
+            lines
+                .iter()
+                .map(|line| {
+                    line.points
+                        .iter()
+                        .map(|point| coordinate_from(*point))
+                        .collect()
+                })
+                .collect(),
+        );
+        near.clip(&all, true)
+            .0
+            .iter()
+            .filter_map(|part| {
+                let mut points: Vec<Point> = Vec::new();
+                for coordinate in &part.0 {
+                    let point = point_from(*coordinate);
+                    if points.last() != Some(&point) {
+                        points.push(point);
+                    }
+                }
+                Polyline::new(points).ok()
+            })
+            .collect()
+    }
+
+    /// The closed `rings` crossing water in straight lines (Jeffrey in #317). Every run of
+    /// points farther than 2 cm from the region becomes one straight segment, such as a wall
+    /// across a river. Then every point on the edge of `rivers`, the bands of the rivers'
+    /// courses, and away from the `water` outside those bands, is dropped while the straight
+    /// segment between its two neighbours stays more than `GRAZE_METRES` off the inside of the
+    /// region and within the region and `water`: a river mouth is crossed from the shore corner of one bank to the
+    /// shore corner of the other. A ring with fewer than three points near the region is kept as
+    /// it is.
+    pub fn straight_across(
+        &self,
+        rings: &[Polyline],
+        rivers: &Area,
+        water: &Area,
+    ) -> Vec<Polyline> {
+        let on = |area: &MultiPolygon<f64>, point: Point| {
+            area.intersects(&geo::Point::from(coordinate_from(point)))
+        };
+        let near = self.shape.buffer(0.02);
+        let bank = rivers.shape.buffer(0.02);
+        let shore = water.shape.difference(&rivers.shape).buffer(0.02);
+        let inside = self.shape.buffer(-GRAZE_METRES);
+        let allowed = self.union(water).shape.buffer(0.02);
+        rings
+            .iter()
+            .map(|ring| {
+                let open = &ring.points[..ring.points.len() - 1];
+                let mut kept: Vec<Point> = open
+                    .iter()
+                    .copied()
+                    .filter(|point| on(&near, *point))
+                    .collect();
+                if kept.len() < 3 {
+                    return ring.clone();
+                }
+                let mut changed = true;
+                while changed {
+                    changed = false;
+                    let mut index = 0;
+                    while index < kept.len() && kept.len() > 3 {
+                        let before = kept[(index + kept.len() - 1) % kept.len()];
+                        let after = kept[(index + 1) % kept.len()];
+                        let shortcut = line_from((before, after));
+                        if on(&bank, kept[index])
+                            && !on(&shore, kept[index])
+                            && !inside.intersects(&shortcut)
+                            && allowed.contains(&shortcut)
+                        {
+                            kept.remove(index);
+                            changed = true;
+                        } else {
+                            index += 1;
+                        }
+                    }
+                }
+                kept.push(kept[0]);
+                Polyline { points: kept }
+            })
+            .collect()
     }
 
     /// Everything that lies in either region.
@@ -521,6 +672,126 @@ mod tests {
             x: SignedLength::new(x).expect("test coordinate is a valid length"),
             y: SignedLength::new(y).expect("test coordinate is a valid length"),
         }
+    }
+
+    fn box_polygon(west: f64, south: f64, east: f64, north: f64) -> Polygon {
+        Polygon {
+            exterior: vec![
+                point(west, south),
+                point(east, south),
+                point(east, north),
+                point(west, north),
+            ],
+            holes: Vec::new(),
+        }
+    }
+
+    fn line(points: &[(f64, f64)]) -> Polyline {
+        Polyline::new(points.iter().map(|&(x, y)| point(x, y)).collect())
+            .expect("test line has two points")
+    }
+
+    fn length_of(lines: &[Polyline]) -> f64 {
+        lines
+            .iter()
+            .flat_map(Polyline::segments)
+            .map(|(start, end)| squared_distance(start, end).sqrt())
+            .sum()
+    }
+
+    #[test]
+    fn the_outline_of_two_touching_squares_is_one_closed_ring_around_both() {
+        let west = box_polygon(0.0, 0.0, 10.0, 10.0);
+        let east = box_polygon(10.0, 0.0, 20.0, 10.0);
+        let rings = outline(&[&west, &east], 0.0);
+        assert_eq!(rings.len(), 1);
+        let points = rings[0].points();
+        assert_eq!(points.first(), points.last());
+        assert!(
+            (length_of(&rings) - 60.0).abs() < 0.1,
+            "{}",
+            length_of(&rings)
+        );
+    }
+
+    #[test]
+    fn the_outline_of_two_apart_squares_is_two_rings_unless_their_gap_is_bridged() {
+        let west = box_polygon(0.0, 0.0, 10.0, 10.0);
+        let east = box_polygon(14.0, 0.0, 24.0, 10.0);
+        assert_eq!(outline(&[&west, &east], 0.0).len(), 2);
+        assert_eq!(outline(&[&west, &east], 5.0).len(), 1);
+    }
+
+    #[test]
+    fn a_bridged_gap_is_crossed_straight() {
+        let west = box_polygon(0.0, 0.0, 10.0, 10.0);
+        let east = box_polygon(14.0, 0.0, 24.0, 10.0);
+        let land = Area::from_polygons(&[&west, &east]);
+        let rings = land.straight_across(
+            &outline(&[&west, &east], 5.0),
+            &Area::empty(),
+            &Area::empty(),
+        );
+        assert_eq!(rings.len(), 1);
+        let points = rings[0].points();
+        assert_eq!(points.first(), points.last());
+        assert!(
+            (length_of(&rings) - 68.0).abs() < 0.1,
+            "{}",
+            length_of(&rings)
+        );
+    }
+
+    #[test]
+    fn a_river_mouth_is_crossed_from_shore_corner_to_shore_corner() {
+        let west = box_polygon(0.0, 0.0, 10.0, 10.0);
+        let east = box_polygon(14.0, -3.0, 24.0, 10.0);
+        let land = Area::from_polygons(&[&west, &east]);
+        let river = Area::from_polygons(&[&box_polygon(10.0, -10.0, 14.0, 10.0)]);
+        let water = Area::from_polygons(&[
+            &box_polygon(10.0, 0.0, 14.0, 10.0),
+            &box_polygon(-5.0, -10.0, 14.0, 0.0),
+            &box_polygon(14.0, -10.0, 24.0, -3.0),
+            &box_polygon(24.0, -10.0, 30.0, 0.0),
+        ]);
+        let rings = land.straight_across(&outline(&[&west, &east], 5.0), &river, &water);
+        assert_eq!(rings.len(), 1);
+        let points = rings[0].points();
+        let near = |x: f64, y: f64| {
+            points
+                .iter()
+                .any(|point| squared_distance(*point, self::point(x, y)) < 0.05 * 0.05)
+        };
+        assert!(near(10.0, 0.0) && near(14.0, -3.0), "{points:?}");
+        assert!(
+            !points.iter().any(|point| {
+                (13.9..14.1).contains(&point.x.get()) && (-2.9..9.9).contains(&point.y.get())
+            }),
+            "{points:?}"
+        );
+    }
+
+    #[test]
+    fn parts_outside_leave_out_the_stretch_along_the_area() {
+        let land = box_polygon(0.0, 0.0, 10.0, 10.0);
+        let water = Area::from_polygons(&[&box_polygon(10.0, -5.0, 20.0, 15.0)]);
+        let parts = water.parts_outside(&outline(&[&land], 0.0));
+        assert!(
+            (length_of(&parts) - 30.0).abs() < 0.1,
+            "{}",
+            length_of(&parts)
+        );
+    }
+
+    #[test]
+    fn crossings_with_several_lines_come_in_order_along_the_road() {
+        let road = line(&[(0.0, 5.0), (100.0, 5.0)]);
+        let far = line(&[(70.0, 0.0), (70.0, 10.0)]);
+        let near = line(&[(20.0, 0.0), (20.0, 10.0)]);
+        assert_eq!(
+            crossings_with(&road, &[far, near]),
+            vec![point(20.0, 5.0), point(70.0, 5.0)]
+        );
     }
 
     fn positions(road: &Polyline, river: &Polyline) -> Vec<Point> {
